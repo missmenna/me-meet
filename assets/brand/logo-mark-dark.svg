@@ -1,11 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="ME MEET">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 104" width="152" height="104" role="img" aria-label="ME MEET">
   <defs>
-    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A64DFF"/><stop offset=".55" stop-color="#801FE8"/><stop offset="1" stop-color="#3B0B86"/></linearGradient>
-    <linearGradient id="light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E6D2FF"/><stop offset="1" stop-color="#C79BFF"/></linearGradient>
-    <mask id="holeb" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect x="0" y="0" width="96" height="96" fill="#fff"/><circle cx="48" cy="50" r="18" fill="#000"/></mask>
+    <linearGradient id="gM" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#A155F8"/><stop offset=".5" stop-color="#7018D8"/><stop offset="1" stop-color="#3B0B86"/></linearGradient>
+    <linearGradient id="gP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3AEFF"/></linearGradient>
+    <linearGradient id="gO" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D8B4FE"/><stop offset=".55" stop-color="#A64DFF"/><stop offset="1" stop-color="#5B12B8"/></linearGradient>
+    <linearGradient id="gW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B2BE0"/><stop offset="1" stop-color="#4A0FA3"/></linearGradient>
+    <linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B06BFF"/><stop offset="1" stop-color="#7018D8"/></linearGradient>
+    <linearGradient id="gT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#801FE8"/><stop offset="1" stop-color="#A64DFF"/></linearGradient>
   </defs>
-  <g mask="url(#holeb)"><path d="M20 78V26l28 24 28-24v52" fill="none" stroke="url(#light)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>
-  <circle cx="48" cy="50" r="16" fill="url(#brand)"/>
-  <circle cx="48" cy="50" r="8.4" fill="none" stroke="#F3E7FF" stroke-opacity=".92" stroke-width="2.4"/>
-  <circle cx="42.6" cy="44.6" r="3.2" fill="#FBF5FF" fill-opacity=".95"/>
+
+  <g transform="rotate(-8 76 60)"><ellipse cx="76" cy="60" rx="66" ry="14.5" fill="none" stroke="url(#gO)" stroke-width="4.2" opacity=".9"/></g>
+  <path d="M24 86V30L60 60L96 30V86" fill="none" stroke="#F2E6FF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M52 58 Q52 55 55 57 L70 66 Q73 68 70 70 L55 79 Q52 81 52 78 Z" fill="url(#gP)"/>
+  
+  <path d="M112 44 L132 35 Q136 33 136 38 L136 64 Q136 69 132 67 L112 58 Z" fill="url(#gW)"/>
+  <circle cx="120" cy="51" r="5.2" fill="#EFE0FF" fill-opacity=".95"/><line x1="114" y1="28" x2="121" y2="19" stroke="#C79BFF" stroke-width="4" stroke-linecap="round"/><line x1="126" y1="27" x2="133" y2="17" stroke="#C79BFF" stroke-width="4" stroke-linecap="round"/><line x1="137" y1="32" x2="143" y2="24" stroke="#C79BFF" stroke-width="4" stroke-linecap="round"/>
 </svg>
