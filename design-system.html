@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ME MEET — نظام التصميم</title>
+<meta name="theme-color" content="#190638" />
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/style.css" />
+<style>
+  .doc { max-width: 1120px; margin-inline: auto; padding: 28px clamp(16px, 3vw, 34px) 60px; }
+  .doc__top { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+  .doc__top .brand { padding: 0; }
+  .doc__top .brand__name { color: var(--ink); }
+  .doc__top .brand__tag { color: var(--ink-3); }
+  .doc__back {
+    margin-inline-start: auto; font-size: 12.5px; font-weight: 600; color: var(--primary);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .doc h1 { font-size: clamp(22px, 2.6vw, 30px); margin-bottom: 6px; }
+  .doc__lead { color: var(--ink-2); font-size: 13.5px; max-width: 70ch; margin-bottom: 24px; }
+  .doc section { margin-bottom: 26px; }
+  .doc h2 { font-size: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .doc h2::before { content: ""; width: 4px; height: 16px; border-radius: 3px; background: var(--grad-brand); }
+  .doc .card { padding: 18px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .sw { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  .sw__chip { height: 62px; }
+  .sw__meta { padding: 8px 10px; background: var(--surface); }
+  .sw__name { font-size: 12px; font-weight: 700; }
+  .sw__hex { font-family: var(--font-en); font-size: 11px; color: var(--ink-3); letter-spacing: .04em; }
+  .grads { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .grad { height: 74px; border-radius: 12px; display: flex; align-items: flex-end; padding: 8px 10px; color: #fff; font-size: 11px; font-weight: 600; }
+  .type-row { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .type-row:last-child { border-bottom: 0; }
+  .type-row .tag { font-family: var(--font-en); font-size: 10.5px; color: var(--ink-3); width: 96px; flex: none; }
+  .type-ar { font-family: var(--font-display-ar); font-weight: 800; }
+  .type-en { font-family: var(--font-en); font-weight: 800; }
+  .demo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .tok { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); font-size: 11.5px; }
+  .tok b { display: block; font-family: var(--font-en); font-size: 12px; color: var(--ink); }
+  .logo-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .logo-tile { border-radius: 14px; padding: 18px; display: grid; place-items: center; gap: 10px; border: 1px solid var(--border); }
+  .logo-tile.light { background: var(--surface-2); }
+  .logo-tile.dark { background: #190638; border-color: rgba(216,180,254,.2); }
+  .logo-tile small { font-size: 10.5px; color: var(--ink-3); font-family: var(--font-en); }
+  .logo-tile.dark small { color: rgba(216,180,254,.7); }
+  .rules li { font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px; line-height: 1.7; }
+  .rules { margin: 0; padding-inline-start: 18px; }
+  .ok { color: #14855B; font-weight: 700; }
+  .no { color: #D1436A; font-weight: 700; }
+  @media (max-width: 560px) { .type-row .tag { width: 100%; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="mmGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A64DFF"/><stop offset=".55" stop-color="#801FE8"/><stop offset="1" stop-color="#3B0B86"/></linearGradient>
+    <linearGradient id="mmGradLight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#E6D2FF"/><stop offset="1" stop-color="#C79BFF"/></linearGradient>
+    <mask id="mmHole" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect width="96" height="96" fill="#fff"/><circle cx="48" cy="50" r="18" fill="#000"/></mask>
+  </defs>
+</svg>
+
+<div class="doc">
+  <div class="doc__top">
+    <a class="brand" href="index.html">
+      <svg class="brand__mark" viewBox="0 0 96 96" aria-hidden="true">
+        <g mask="url(#mmHole)"><path d="M20 78V26l28 24 28-24v52" fill="none" stroke="url(#mmGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <circle cx="48" cy="50" r="16" fill="url(#mmGrad)"/>
+        <circle cx="48" cy="50" r="8.4" fill="none" stroke="#F3E7FF" stroke-opacity=".92" stroke-width="2.4"/>
+      </svg>
+      <span class="brand__text"><span class="brand__name">ME MEET</span><span class="brand__tag">Connect • Learn • Achieve</span></span>
+    </a>
+    <a class="doc__back" href="index.html"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l6 6-6 6"/></svg><span>رجوع للداشبورد</span></a>
+  </div>
+
+  <h1>نظام تصميم ME MEET</h1>
+  <p class="doc__lead">المرجع البصري الرسمي للمنصة: الهوية، الألوان، الخطوط، المسافات، والمكوّنات. كل شاشة جديدة في ME MEET تُبنى من التوكنز دي، عربي (RTL) وإنجليزي (LTR)، فاتح وداكن.</p>
+
+  <section>
+    <h2>الشعار</h2>
+    <div class="card">
+      <div class="logo-box">
+        <div class="logo-tile light">
+          <img src="assets/brand/logo-lockup.svg" alt="ME MEET logo" width="260" />
+          <small>logo-lockup.svg — خلفية فاتحة</small>
+        </div>
+        <div class="logo-tile dark">
+          <img src="assets/brand/logo-lockup-dark.svg" alt="ME MEET logo dark" width="260" />
+          <small>logo-lockup-dark.svg — خلفية داكنة</small>
+        </div>
+        <div class="logo-tile light">
+          <div class="demo-row">
+            <img src="assets/brand/logo-mark.svg" width="72" alt="mark 72" />
+            <img src="assets/brand/logo-mark.svg" width="40" alt="mark 40" />
+            <img src="assets/brand/logo-mark.svg" width="24" alt="mark 24" />
+            <img src="assets/brand/favicon.svg" width="16" alt="favicon 16" />
+          </div>
+          <small>logo-mark.svg — ٧٢ / ٤٠ / ٢٤ / ١٦ بكسل</small>
+        </div>
+        <div class="logo-tile light">
+          <img src="assets/brand/app-icon.svg" width="96" alt="app icon" />
+          <small>app-icon.svg — أيقونة التطبيق</small>
+        </div>
+      </div>
+      <ul class="rules" style="margin-top:14px">
+        <li><b>الفكرة:</b> حرف M كبير، ووسطه عدسة كاميرا — الحرف نفسه هو الكاميرا، مش شعارين جنب بعض.</li>
+        <li><b>المساحة الآمنة:</b> سُمك ساق الحرف حول الشعار من كل ناحية.</li>
+        <li><b>الحد الأدنى:</b> ٢٤ بكسل للعلامة المفردة، و١٤٠ بكسل للنسخة الأفقية.</li>
+        <li><span class="no">ممنوع</span> تغيير ترتيب ألوان التدرج، أو إضافة ظل، أو تدوير العلامة.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>الألوان</h2>
+    <div class="swatches">
+      <div class="sw"><div class="sw__chip" style="background:#190638"></div><div class="sw__meta"><div class="sw__name">Midnight</div><div class="sw__hex">#190638</div></div></div>
+      <div class="sw"><div class="sw__chip" style="background:#3B0B86"></div><div class="sw__meta"><div class="sw__name">Royal</div><div class="sw__hex">#3B0B86</div></div></div>
+      <div class="sw"><div class="sw__chip" style="background:#7018D8"></div><div class="sw__meta"><div class="sw__name">Primary</div><div class="sw__hex">#7018D8</div></div></div>
+      <div class="sw"><div class="sw__chip" style="background:#801FE8"></div><div class="sw__meta"><div class="sw__name">Buttons</div><div class="sw__hex">#801FE8</div></div></div>
+      <div class="sw"><div class="sw__chip" style="background:#A64DFF"></div><div class="sw__meta"><div class="sw__name">Violet</div><div class="sw__hex">#A64DFF</div></div></div>
+      <div class="sw"><div class="sw__chip" style="background:#D8B4FE"></div><div class="sw__meta"><div class="sw__name">Lavender</div><div class="sw__hex">#D8B4FE</div></div></div>
+      <div class="sw"><div class="sw__chip" style="background:#F4ECFF"></div><div class="sw__meta"><div class="sw__name">Background</div><div class="sw__hex">#F4ECFF</div></div></div>
+      <div class="sw"><div class="sw__chip" style="background:#FFFFFF;border-bottom:1px solid #eee"></div><div class="sw__meta"><div class="sw__name">White</div><div class="sw__hex">#FFFFFF</div></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>التدرجات</h2>
+    <div class="grads">
+      <div class="grad" style="background:linear-gradient(135deg,#801FE8,#A64DFF)">grad-brand</div>
+      <div class="grad" style="background:linear-gradient(160deg,#190638,#2C0A64 55%,#3B0B86)">grad-deep</div>
+      <div class="grad" style="background:linear-gradient(135deg,#3B0B86,#7018D8)">grad-royal</div>
+      <div class="grad" style="background:linear-gradient(135deg,rgba(128,31,232,.12),rgba(166,77,255,.06));color:#7018D8;border:1px solid rgba(112,24,216,.2)">grad-brand-soft</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>الخطوط</h2>
+    <div class="card">
+      <div class="type-row"><span class="tag">Display · Tajawal 800</span><span class="type-ar" style="font-size:28px">اجتماعاتك وتعليمك في مكان واحد</span></div>
+      <div class="type-row"><span class="tag">Heading · Cairo 700</span><span style="font-family:var(--font-ar);font-weight:700;font-size:19px">اجتماعاتي القادمة — ديسمبر ٢٠٢٦</span></div>
+      <div class="type-row"><span class="tag">Body · Cairo 400</span><span style="font-family:var(--font-ar);font-size:14px;color:var(--ink-2)">غرفة واحدة للاجتماع والحصة: صوت نقي، سبورة تعاونية، مشاركة شاشة وتسجيل.</span></div>
+      <div class="type-row"><span class="tag">Latin · Inter 800</span><span class="type-en" style="font-size:24px">ME MEET · Connect • Learn • Achieve</span></div>
+      <div class="type-row"><span class="tag">Numeric · Inter</span><span style="font-family:var(--font-en);font-size:20px;font-weight:700">10:00 · 12.5h · 18</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>المسافات والزوايا والظلال</h2>
+    <div class="card">
+      <div class="tokens">
+        <div class="tok"><b>4 · 8 · 12 · 16</b>مسافات صغيرة داخل العنصر</div>
+        <div class="tok"><b>20 · 24 · 32</b>مسافات بين الكروت</div>
+        <div class="tok"><b>40 · 56</b>مسافات الأقسام</div>
+        <div class="tok"><b>12 / 16 / 22 / 28</b>أنصاف أقطار الزوايا</div>
+        <div class="tok"><b>999</b>حبوب وأزرار دائرية</div>
+        <div class="tok"><b>shadow-sm / md / lg</b>ظلال ناعمة، بلا حدود قوية</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>المكوّنات</h2>
+    <div class="demo-grid">
+      <div class="card">
+        <h2 style="font-size:12.5px">أزرار</h2>
+        <div class="demo-row" style="margin-bottom:10px">
+          <button class="btn btn--primary">ابدأ اجتماعًا</button>
+          <button class="btn btn--outline">جدولة</button>
+        </div>
+        <div class="demo-row">
+          <button class="btn btn--primary btn--sm">انضمام</button>
+          <button class="btn btn--outline btn--sm">عرض الكل</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:12.5px">حقل بحث</h2>
+        <div class="search" style="max-width:100%;flex:1 1 auto">
+          <svg><use href="#i-search"/></svg>
+          <input placeholder="ابحث عن اجتماع أو مشارك…" />
+        </div>
+        <div class="demo-row" style="margin-top:10px">
+          <span class="status-pill"><i></i><span>متصل الآن</span></span>
+          <span class="feature__tag">المرحلة ٦</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:12.5px">كرت إحصائية (داكن)</h2>
+        <div class="stat-tile" style="background:var(--grad-deep);border-color:rgba(216,180,254,.2)">
+          <div class="stat-tile__label" style="color:rgba(216,180,254,.9)">اجتماعات اليوم</div>
+          <div class="stat-tile__value">4</div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h2 style="font-size:12.5px">صف اجتماع</h2>
+        <div class="meeting" style="padding-inline:0">
+          <div class="meeting__time"><b>10:00</b><span>صباحًا</span></div>
+          <div class="meeting__body">
+            <div class="meeting__title">دورة الرياضيات — تاسع</div>
+            <div class="meeting__meta"><span><svg><use href="#i-users"/></svg><span>4 مشاركين</span></span></div>
+          </div>
+          <a class="btn btn--outline btn--sm" href="#">انضمام</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>قواعد الاستخدام</h2>
+    <div class="card">
+      <ul class="rules">
+        <li><span class="ok">افعل:</span> استخدم التوكنز فقط (لا ألوان أو ظلال عشوائية)، وحافظ على البنفسجي هوية واحدة في كل صفحة.</li>
+        <li><span class="ok">افعل:</span> ابنِ التخطيط بالخصائص المنطقية (inline-start / inline-end) حتى يعمل RTL وLTR من نفس الكود.</li>
+        <li><span class="no">ممنوع:</span> أي بادج «مجاني» أو «For Free» أو «100%» أو تاج ملكي — المنتج بيتكلم عن الجودة، مش عن السعر.</li>
+        <li><span class="no">ممنوع:</span> ادعاء ميزة شغالة قبل اختبارها؛ الميزة غير المكتملة تتعلّم بـ«المرحلة رقم كذا».</li>
+        <li><b>الوصول:</b> تباين النص الأساسي على الخلفية الفاتحة ≥ 7:1، وعلى الداكنة ≥ 7:1، والتركيز دايمًا ظاهر بـ focus ring بنفسجي.</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="foot" style="justify-content:center">ME MEET · المرحلة ١ · نظام التصميم</p>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.4-3.4 3-5.6 6.2-5.6s5.8 2.2 6.2 5.6"/><path d="M16.5 5.2a3.4 3.4 0 010 6.4M18 14.6c2 .7 3.3 2.5 3.4 5"/></symbol>
+</svg>
+</body>
+</html>
