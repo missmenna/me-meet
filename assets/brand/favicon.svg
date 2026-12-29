@@ -1,9 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="ME MEET">
   <defs>
-    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A64DFF"/><stop offset=".55" stop-color="#801FE8"/><stop offset="1" stop-color="#3B0B86"/></linearGradient>
-    <mask id="holef" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect width="96" height="96" fill="#fff"/><circle cx="48" cy="50" r="20" fill="#000"/></mask>
+    <linearGradient id="gM" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#A155F8"/><stop offset=".5" stop-color="#7018D8"/><stop offset="1" stop-color="#3B0B86"/></linearGradient>
+    <linearGradient id="gP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3AEFF"/></linearGradient>
+    <linearGradient id="gO" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D8B4FE"/><stop offset=".55" stop-color="#A64DFF"/><stop offset="1" stop-color="#5B12B8"/></linearGradient>
+    <linearGradient id="gW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B2BE0"/><stop offset="1" stop-color="#4A0FA3"/></linearGradient>
+    <linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B06BFF"/><stop offset="1" stop-color="#7018D8"/></linearGradient>
+    <linearGradient id="gT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#801FE8"/><stop offset="1" stop-color="#A64DFF"/></linearGradient>
   </defs>
-  <g mask="url(#holef)"><path d="M20 78V26l28 24 28-24v52" fill="none" stroke="url(#brand)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></g>
-  <circle cx="48" cy="50" r="18" fill="url(#brand)"/>
-  <circle cx="48" cy="50" r="9.5" fill="none" stroke="#F3E7FF" stroke-opacity=".95" stroke-width="3"/>
+  <path d="M14 80V24l22 22 22-22v56" fill="none" stroke="url(#gM)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 46 Q40 43 43 45 L55 52 Q58 54 55 56 L43 63 Q40 65 40 62 Z" fill="url(#gP)"/>
 </svg>
