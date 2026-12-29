@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ME MEET — اجتماعاتك وتعليمك في مكان واحد</title>
+<meta name="description" content="ME MEET — منصة اجتماعات وتعليم مباشر: سبورة تعاونية، مشاركة شاشة، تسجيل، وإدارة أدوار." />
+<meta name="theme-color" content="#190638" />
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="assets/brand/app-icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+<!-- ===== Icon sprite ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="mmGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A64DFF" />
+      <stop offset=".55" stop-color="#801FE8" />
+      <stop offset="1" stop-color="#3B0B86" />
+    </linearGradient>
+    <linearGradient id="mmGradLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset=".5" stop-color="#E6D2FF" />
+      <stop offset="1" stop-color="#C79BFF" />
+    </linearGradient>
+    <mask id="mmHole" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96">
+      <rect x="0" y="0" width="96" height="96" fill="#fff" />
+      <circle cx="48" cy="50" r="18" fill="#000" />
+    </mask>
+  </defs>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l5-3v8l-5-3z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2.5"/><path d="M12 16.5v4M8 20.5h8M7 12l3.2-3.4 2.3 2.3 4.5-4.6"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="12" cy="12" r="3.4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.4-3.4 3-5.6 6.2-5.6s5.8 2.2 6.2 5.6"/><path d="M16.5 5.2a3.4 3.4 0 010 6.4M18 14.6c2 .7 3.3 2.5 3.4 5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1A1.7 1.7 0 004.6 8.6a1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H10a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V10a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v6c0 4.6-3.2 7.9-7.5 9-4.3-1.1-7.5-4.4-7.5-9V6z"/><path d="M9.2 12.2l2 2 3.6-4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 10-12 0c0 5-2 6.5-2 6.5h16s-2-1.5-2-6.5"/><path d="M10.3 19a2 2 0 003.4 0"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.7 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.7-3.8-9S9.5 5.5 12 3z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 019.8 3.5 8.5 8.5 0 1020.5 14.2z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5a4 4 0 005.7 0l2.6-2.6a4 4 0 10-5.7-5.7L11.6 6.7"/><path d="M13.5 10.5a4 4 0 00-5.7 0l-2.6 2.6a4 4 0 105.7 5.7l1.5-1.5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5A3 3 0 009 5v4M9 12v1.5a3 3 0 004.6 2.5"/><path d="M5.5 11.5a6.5 6.5 0 0010 5.5M12 18v3.5M3 3l18 18"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l5-3v8l-5-3z"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="2.5"/><path d="M8.5 20.5h7M12 16.5v4M12 12.5V7.5M9.7 9.8L12 7.5l2.3 2.3"/></symbol>
+  <symbol id="i-phone-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M6.5 10.5A13 13 0 0110 6.2l2.1 2.4a8 8 0 00-2 2.6M13 17.5a13 13 0 004.3-3.6l2.2-2.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6"/><path d="M8 10V7.5a4 4 0 018 0V10"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2.5l2-5 2.5 12 2.5-9 2 6 2-4H21"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12.5l9 4.5 9-4.5M3 17l9 4.5 9-4.5"/></symbol>
+</svg>
+
+<!-- ===== App shell ===== -->
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar" aria-label="القائمة الرئيسية">
+    <a class="brand" href="#" aria-label="ME MEET">
+      <svg class="brand__mark" viewBox="0 0 96 96" role="img" aria-hidden="true">
+        <g mask="url(#mmHole)"><path d="M20 78V26l28 24 28-24v52" fill="none" stroke="url(#mmGradLight)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <circle cx="48" cy="50" r="16" fill="url(#mmGrad)"/>
+        <circle cx="48" cy="50" r="8.4" fill="none" stroke="#F3E7FF" stroke-opacity=".92" stroke-width="2.4"/>
+        <circle cx="42.6" cy="44.6" r="3.2" fill="#FBF5FF" fill-opacity=".95"/>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">ME MEET</span>
+        <span class="brand__tag">Connect • Learn • Achieve</span>
+      </span>
+    </a>
+
+    <nav class="nav">
+      <div class="nav__label" data-i18n="nav.label">القائمة الرئيسية</div>
+      <a class="nav__item is-active" href="#" data-i18n-title="nav.dashboard"><svg><use href="#i-grid"/></svg><span data-i18n="nav.dashboard">الرئيسية</span></a>
+      <a class="nav__item" href="#" data-i18n-title="nav.instant"><svg><use href="#i-video"/></svg><span data-i18n="nav.instant">اجتماع فوري</span></a>
+      <a class="nav__item" href="#" data-i18n-title="nav.calendar"><svg><use href="#i-calendar"/></svg><span data-i18n="nav.calendar">جدولي الخاص</span></a>
+      <a class="nav__item" href="#" data-i18n-title="nav.board"><svg><use href="#i-board"/></svg><span data-i18n="nav.board">اللوحة البيضاء</span></a>
+      <a class="nav__item" href="#" data-i18n-title="nav.recordings"><svg><use href="#i-record"/></svg><span data-i18n="nav.recordings">التسجيلات</span><span class="nav__badge">7</span></a>
+      <a class="nav__item" href="#" data-i18n-title="nav.people"><svg><use href="#i-users"/></svg><span data-i18n="nav.people">المشاركون</span></a>
+      <a class="nav__item" href="#" data-i18n-title="nav.analytics"><svg><use href="#i-chart"/></svg><span data-i18n="nav.analytics">الإحصائيات</span></a>
+
+      <div class="nav__label" data-i18n="nav.adminLabel">الإدارة</div>
+      <a class="nav__item" href="#" data-i18n-title="nav.admin"><svg><use href="#i-shield"/></svg><span data-i18n="nav.admin">الإدارة</span></a>
+      <a class="nav__item" href="#" data-i18n-title="nav.settings"><svg><use href="#i-settings"/></svg><span data-i18n="nav.settings">الإعدادات</span></a>
+    </nav>
+
+    <div class="sidebar__spacer"></div>
+
+    <div class="profile">
+      <div class="profile__avatar">م</div>
+      <div class="profile__meta">
+        <div class="profile__name" data-i18n="profile.name">ميس منة</div>
+        <div class="profile__role" data-i18n="profile.role">مالكة المنصة · Super Admin</div>
+      </div>
+      <button class="profile__more" aria-label="خيارات الحساب"><svg width="16" height="16"><use href="#i-dots"/></svg></button>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim"></div>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="header">
+      <button class="icon-btn menu-toggle" id="menuToggle" aria-label="القائمة"><svg><use href="#i-menu"/></svg></button>
+
+      <div class="search">
+        <svg><use href="#i-search"/></svg>
+        <input type="search" id="globalSearch" placeholder="ابحث عن اجتماع أو مشارك…" data-i18n-ph="search.ph" aria-label="بحث" />
+        <kbd>⌘K</kbd>
+      </div>
+
+      <div class="header__right">
+        <span class="status-pill" title="متصل الآن"><i></i><span data-i18n="status.online">متصل الآن</span></span>
+
+        <div class="seg" role="group" aria-label="اللغة">
+          <button type="button" data-lang="ar" class="is-on">AR</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+
+        <button class="icon-btn" id="themeToggle" aria-label="تبديل المظهر">
+          <svg class="ic-sun"><use href="#i-sun"/></svg>
+          <svg class="ic-moon" style="display:none"><use href="#i-moon"/></svg>
+        </button>
+
+        <button class="icon-btn" aria-label="الإشعارات">
+          <svg><use href="#i-bell"/></svg>
+          <span class="icon-btn__dot"></span>
+        </button>
+
+        <div class="header__menu-wrap">
+          <button class="avatar-btn" id="accountBtn" aria-haspopup="true" aria-expanded="false">
+            <span class="avatar-btn__img">م</span>
+            <span class="avatar-btn__name" data-i18n="profile.name">ميس منة</span>
+            <svg class="avatar-btn__chev"><use href="#i-chevron"/></svg>
+          </button>
+          <div class="popover" id="accountMenu" role="menu">
+            <div class="popover__head">
+              <strong data-i18n="profile.name">ميس منة</strong>
+              <span>missmennae@gmail.com</span>
+            </div>
+            <a href="#" role="menuitem"><svg><use href="#i-users"/></svg><span data-i18n="menu.account">الملف الشخصي</span></a>
+            <a href="#" role="menuitem"><svg><use href="#i-settings"/></svg><span data-i18n="menu.settings">إعدادات الحساب</span></a>
+            <a href="#" role="menuitem"><svg><use href="#i-shield"/></svg><span data-i18n="menu.admin">لوحة المالكة</span></a>
+            <a href="#" role="menuitem"><svg><use href="#i-lock"/></svg><span data-i18n="menu.logout">تسجيل الخروج</span></a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <div class="demo-strip">
+        <svg><use href="#i-info"/></svg>
+        <span><strong data-i18n="demo.strong">نسخة المرحلة ١ — واجهة فقط.</strong> <span data-i18n="demo.text">كل الأرقام والأسماء والاجتماعات هنا بيانات تجريبية للعرض، ومفيش حسابات أو اجتماعات حقيقية لسه.</span></span>
+      </div>
+
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero__content">
+          <svg class="hero__logo" viewBox="0 0 96 96" role="img" aria-label="ME MEET">
+            <g mask="url(#mmHole)"><path d="M20 78V26l28 24 28-24v52" fill="none" stroke="url(#mmGradLight)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <circle cx="48" cy="50" r="16" fill="url(#mmGrad)"/>
+            <circle cx="48" cy="50" r="8.4" fill="none" stroke="#F3E7FF" stroke-opacity=".92" stroke-width="2.4"/>
+            <circle cx="42.6" cy="44.6" r="3.2" fill="#FBF5FF" fill-opacity=".95"/>
+          </svg>
+          <div class="hero__eyebrow" data-i18n="hero.eyebrow">ME MEET · منصة الاجتماعات والتعليم</div>
+          <h1><span data-i18n="hero.title1">اجتماعاتك وتعليمك</span><br /><span data-i18n="hero.title2">في مكان واحد</span></h1>
+          <p class="hero__sub">
+            <span data-i18n="hero.word1">اجتمع</span><span class="dot">•</span><span data-i18n="hero.word2">تعلّم</span><span class="dot">•</span><span data-i18n="hero.word3">تعاون</span><span class="dot">•</span><span data-i18n="hero.word4">حقق أهدافك</span>
+          </p>
+          <p class="hero__desc" data-i18n="hero.desc">غرفة واحدة للاجتماع والحصة: صوت نقي، سبورة تعاونية، مشاركة شاشة وتسجيل — بتجربة هادئة وسريعة على اللابتوب والتابلت والموبايل.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#"><svg><use href="#i-video"/></svg><span data-i18n="hero.cta1">ابدأ اجتماعًا</span></a>
+            <a class="btn btn--ghost" href="#"><svg><use href="#i-calendar"/></svg><span data-i18n="hero.cta2">جدولة اجتماع</span></a>
+          </div>
+        </div>
+
+        <div class="hero__visual">
+          <div class="mock">
+            <div class="mock__live"><i></i><span data-i18n="mock.live">مباشر</span></div>
+            <div class="mock__grid">
+              <div class="mock__tile mock__tile--main">
+                <div class="mock__avatar">م</div>
+                <span class="mock__name" data-i18n="mock.host">ميس منة · المضيفة</span>
+                <span class="mock__mic"><svg><use href="#i-mic"/></svg></span>
+              </div>
+              <div class="mock__tile">
+                <div class="mock__avatar">س</div>
+                <span class="mock__name" data-i18n="mock.s1">سلمى</span>
+                <span class="mock__mic is-muted"><svg><use href="#i-mic-off"/></svg></span>
+              </div>
+              <div class="mock__tile">
+                <div class="mock__avatar">ي</div>
+                <span class="mock__name" data-i18n="mock.s2">يوسف</span>
+                <span class="mock__mic"><svg><use href="#i-mic"/></svg></span>
+              </div>
+            </div>
+            <div class="mock__bar">
+              <span class="mock__btn"><svg><use href="#i-mic"/></svg></span>
+              <span class="mock__btn"><svg><use href="#i-cam"/></svg></span>
+              <span class="mock__btn"><svg><use href="#i-screen"/></svg></span>
+              <span class="mock__btn"><svg><use href="#i-board"/></svg></span>
+              <span class="mock__btn is-danger"><svg><use href="#i-phone-off"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick actions -->
+      <section aria-labelledby="quickTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="quickTitle" data-i18n="quick.title">ابدأ من هنا</h2>
+            <p data-i18n="quick.sub">خمس طرق للدخول في ثانية</p>
+          </div>
+          <a class="link" href="#"><span data-i18n="quick.all">كل الأدوات</span><svg><use href="#i-arrow"/></svg></a>
+        </div>
+        <div class="quick">
+          <a class="quick__card" href="#">
+            <span class="quick__icon"><svg><use href="#i-video"/></svg></span>
+            <span class="quick__title" data-i18n="qa.1.t">اجتماع فوري</span>
+            <span class="quick__desc" data-i18n="qa.1.d">غرفة جاهزة بدون انتظار</span>
+          </a>
+          <a class="quick__card" href="#">
+            <span class="quick__icon"><svg><use href="#i-calendar"/></svg></span>
+            <span class="quick__title" data-i18n="qa.2.t">جدولة اجتماع</span>
+            <span class="quick__desc" data-i18n="qa.2.d">بالتقويم الذكي والتذكيرات</span>
+          </a>
+          <a class="quick__card" href="#">
+            <span class="quick__icon"><svg><use href="#i-screen"/></svg></span>
+            <span class="quick__title" data-i18n="qa.3.t">مشاركة الشاشة</span>
+            <span class="quick__desc" data-i18n="qa.3.d">شاشة كاملة أو نافذة محددة</span>
+          </a>
+          <a class="quick__card" href="#">
+            <span class="quick__icon"><svg><use href="#i-board"/></svg></span>
+            <span class="quick__title" data-i18n="qa.4.t">اللوحة البيضاء</span>
+            <span class="quick__desc" data-i18n="qa.4.d">ارسم وتعلّم معًا</span>
+          </a>
+          <a class="quick__card" href="#">
+            <span class="quick__icon"><svg><use href="#i-link"/></svg></span>
+            <span class="quick__title" data-i18n="qa.5.t">انضم بكود</span>
+            <span class="quick__desc" data-i18n="qa.5.d">ادخل برابط أو رقم غرفة</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Stats + meetings + calendar -->
+      <section class="tri">
+        <div class="card stats-panel">
+          <div class="stats-panel__head">
+            <h2 data-i18n="stats.title">إحصائياتي السريعة</h2>
+            <svg><use href="#i-chart"/></svg>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <div class="stat-tile__label" data-i18n="stats.1">اجتماعات اليوم</div>
+              <div class="stat-tile__value">4</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile__label" data-i18n="stats.2">مشاركون نشطون</div>
+              <div class="stat-tile__value">18</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile__label" data-i18n="stats.3">ساعات التعاون</div>
+              <div class="stat-tile__value">12.5<small>h</small></div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile__label" data-i18n="stats.4">تسجيلات محفوظة</div>
+              <div class="stat-tile__value">7</div>
+            </div>
+          </div>
+          <div class="stats-panel__foot">
+            <span class="stat__delta"><svg><use href="#i-trend"/></svg><span data-i18n="stats.delta">+18% عن الأسبوع اللي فات</span></span>
+          </div>
+        </div>
+
+        <div class="card meetings">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="meet.title">اجتماعاتي القادمة</h2>
+              <p data-i18n="meet.sub">النهارده وبكرة</p>
+            </div>
+            <a class="link" href="#"><span data-i18n="meet.all">عرض الكل</span><svg><use href="#i-arrow"/></svg></a>
+          </div>
+
+          <div class="meeting">
+            <div class="meeting__time"><b>10:00</b><span data-i18n="t.am">صباحًا</span></div>
+            <div class="meeting__body">
+              <div class="meeting__title" data-i18n="meet.1">دورة الرياضيات — تاسع</div>
+              <div class="meeting__meta">
+                <span><svg><use href="#i-clock"/></svg><span data-i18n="meet.today">اليوم</span></span>
+                <span class="hide-xs"><svg><use href="#i-users"/></svg><span data-i18n="meet.p4">4 مشاركين</span></span>
+              </div>
+            </div>
+            <div class="stack"><span>س</span><span>ي</span><span>ن</span><span class="more">+1</span></div>
+            <a class="btn btn--outline btn--sm" href="#" data-i18n="meet.join">انضمام</a>
+          </div>
+
+          <div class="meeting">
+            <div class="meeting__time"><b>2:00</b><span data-i18n="t.pm">مساءً</span></div>
+            <div class="meeting__body">
+              <div class="meeting__title" data-i18n="meet.2">اجتماع فريق المنصة</div>
+              <div class="meeting__meta">
+                <span><svg><use href="#i-clock"/></svg><span data-i18n="meet.today">اليوم</span></span>
+                <span class="hide-xs"><svg><use href="#i-users"/></svg><span data-i18n="meet.p3">3 مشاركين</span></span>
+              </div>
+            </div>
+            <div class="stack"><span>م</span><span>ع</span><span>ر</span></div>
+            <a class="btn btn--outline btn--sm" href="#" data-i18n="meet.join">انضمام</a>
+          </div>
+
+          <div class="meeting">
+            <div class="meeting__time"><b>6:30</b><span data-i18n="t.pm">مساءً</span></div>
+            <div class="meeting__body">
+              <div class="meeting__title" data-i18n="meet.3">حصة: التفاضل</div>
+              <div class="meeting__meta">
+                <span><svg><use href="#i-clock"/></svg><span data-i18n="meet.today">اليوم</span></span>
+                <span class="hide-xs"><svg><use href="#i-lock"/></svg><span data-i18n="meet.locked">محمية بكلمة سر</span></span>
+              </div>
+            </div>
+            <div class="stack"><span>م</span><span>ه</span></div>
+            <a class="btn btn--outline btn--sm" href="#" data-i18n="meet.join">انضمام</a>
+          </div>
+
+          <div class="meeting">
+            <div class="meeting__time"><b>9:00</b><span data-i18n="t.am">صباحًا</span></div>
+            <div class="meeting__body">
+              <div class="meeting__title" data-i18n="meet.4">ورشة اللوحة البيضاء</div>
+              <div class="meeting__meta">
+                <span><svg><use href="#i-clock"/></svg><span data-i18n="meet.tomorrow">غدًا</span></span>
+                <span class="hide-xs"><svg><use href="#i-users"/></svg><span data-i18n="meet.p6">6 مشاركين</span></span>
+              </div>
+            </div>
+            <div class="stack"><span>أ</span><span>ب</span><span>ج</span><span class="more">+3</span></div>
+            <a class="btn btn--outline btn--sm" href="#" data-i18n="meet.join">انضمام</a>
+          </div>
+        </div>
+
+        <div class="card calendar">
+          <div class="cal__head">
+            <div class="cal__title" id="calTitle">ديسمبر 2026</div>
+            <div class="cal__nav">
+              <button type="button" id="calPrev" aria-label="الشهر السابق"><svg><use href="#i-arrow"/></svg></button>
+              <button type="button" id="calNext" aria-label="الشهر التالي" style="transform:scaleX(-1)"><svg><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+          <div class="cal__grid" id="calGrid"></div>
+          <div class="cal__legend">
+            <span class="l1"><i></i><span data-i18n="cal.legend1">حصة</span></span>
+            <span class="l2"><i></i><span data-i18n="cal.legend2">اجتماع</span></span>
+            <span class="l3"><i></i><span data-i18n="cal.legend3">تسجيل</span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section class="card features-card" aria-labelledby="featTitle">
+        <div class="features-card__head">
+          <h2 id="featTitle" data-i18n="feat.title">مميزات المنصة</h2>
+          <span class="features-card__note" data-i18n="feat.note">قيد التنفيذ على مراحل — كل ميزة بتتوثق بعد اختبارها</span>
+        </div>
+        <div class="features-row">
+          <div class="feature">
+            <span class="feature__icon"><svg><use href="#i-wave"/></svg></span>
+            <h3 data-i18n="feat.1.t">عزل ضوضاء ذكي</h3>
+            <p data-i18n="feat.1.d">على مايك المضيفة بس، بثلاثة مستويات، من غير ما يتأثر صوت الطلاب.</p>
+            <span class="feature__tag" data-i18n="feat.1.tag">المرحلة ٦</span>
+          </div>
+          <div class="feature">
+            <span class="feature__icon"><svg><use href="#i-screen"/></svg></span>
+            <h3 data-i18n="feat.2.t">مشاركة شاشة</h3>
+            <p data-i18n="feat.2.d">شاشة كاملة أو نافذة أو تاب، مع صوت الجهاز عند دعم المتصفح.</p>
+            <span class="feature__tag" data-i18n="feat.2.tag">المرحلة ٧</span>
+          </div>
+          <div class="feature">
+            <span class="feature__icon"><svg><use href="#i-board"/></svg></span>
+            <h3 data-i18n="feat.3.t">لوحة تعاونية</h3>
+            <p data-i18n="feat.3.d">قلم وأشكال ونص ومسطرة، وكل المشاركين يكتبوا معاك لحظيًا.</p>
+            <span class="feature__tag" data-i18n="feat.3.tag">المرحلة ٨</span>
+          </div>
+          <div class="feature">
+            <span class="feature__icon"><svg><use href="#i-record"/></svg></span>
+            <h3 data-i18n="feat.4.t">تسجيل الحصة</h3>
+            <p data-i18n="feat.4.d">تسجيل محلي بجودة عالية وحفظ آمن، مع صلاحيات وصول للتسجيلات.</p>
+            <span class="feature__tag" data-i18n="feat.4.tag">المرحلة ٩</span>
+          </div>
+          <div class="feature">
+            <span class="feature__icon"><svg><use href="#i-shield"/></svg></span>
+            <h3 data-i18n="feat.5.t">أدوار وصلاحيات</h3>
+            <p data-i18n="feat.5.d">مالكة، مدير، مضيف، معلم، طالب وضيف — بصلاحيات دقيقة وسجل تغييرات.</p>
+            <span class="feature__tag" data-i18n="feat.5.tag">المرحلة ١١</span>
+          </div>
+          <div class="feature">
+            <span class="feature__icon"><svg><use href="#i-calendar"/></svg></span>
+            <h3 data-i18n="feat.6.t">تقويم وجدولة</h3>
+            <p data-i18n="feat.6.d">مواعيد متكررة ودعوات وتذكيرات ومناطق زمنية، مع تكامل تقويم اختياري.</p>
+            <span class="feature__tag" data-i18n="feat.6.tag">المرحلة ١٠</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <span class="foot__brand">
+          <svg viewBox="0 0 96 96" aria-hidden="true">
+            <g mask="url(#mmHole)"><path d="M20 78V26l28 24 28-24v52" fill="none" stroke="url(#mmGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <circle cx="48" cy="50" r="16" fill="url(#mmGrad)"/>
+            <circle cx="48" cy="50" r="8.4" fill="none" stroke="#F3E7FF" stroke-opacity=".92" stroke-width="2.4"/>
+          </svg>
+          ME MEET
+        </span>
+        <span class="sep">·</span>
+        <span data-i18n="foot.copy">© 2026 ME MEET — جميع الحقوق محفوظة</span>
+        <div class="foot__links">
+          <a href="design-system.html" data-i18n="foot.ds">نظام التصميم</a>
+          <a href="#" data-i18n="foot.privacy">الخصوصية</a>
+          <a href="#" data-i18n="foot.terms">الشروط</a>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>
