@@ -195,6 +195,10 @@
       try { localStorage.setItem('memmet.theme', next); } catch (e) {}
       if (wb && wb.setTheme) { try { wb.setTheme(next); } catch (e) {} }
     });
+    var mr = $('btnMediaRetry');
+    if (mr) mr.addEventListener('click', function () {
+      if (provider && provider.retryMedia) provider.retryMedia();
+    });
     var cp = $('btnDiagCopy');
     if (cp) cp.addEventListener('click', function () {
       var txt = diagReport();
@@ -226,6 +230,17 @@
   }
 
 
+  var permState = { mic: '—', cam: '—' };
+  function refreshPerms() {
+    if (!navigator.permissions || !navigator.permissions.query) { permState.mic = permState.cam = 'مش متاح'; return; }
+    ['microphone', 'camera'].forEach(function (name) {
+      navigator.permissions.query({ name: name }).then(function (st) {
+        var label = st.state === 'granted' ? 'مسموح' : st.state === 'denied' ? 'مرفوض (بلوك)' : 'لسه مش مسموح';
+        if (name === 'microphone') permState.mic = label; else permState.cam = label;
+      }).catch(function () { if (name === 'microphone') permState.mic = 'مش متاح'; else permState.cam = 'مش متاح'; });
+    });
+  }
+
   /* ---------- تشخيص حي داخل الغرفة ---------- */
   function renderDiag() {
     var list = $('diagList');
@@ -233,8 +248,9 @@
     var rows = [];
     function row(k, v) { rows.push('<li><span>' + k + '</span><b>' + v + '</b></li>'); }
     if (!provider) { list.innerHTML = '<li><span>الحالة</span><b>مش في غرفة</b></li>'; return; }
-    row('المايك', provider.micOn === false ? 'مقفول' : 'شغال');
-    row('الكاميرا', provider.camOn === false ? 'مقفولة' : 'شغالة');
+    var hasMedia = !!(provider.localStream || (provider.rawStream));
+    row('المايك', !hasMedia ? 'مش متاح' : (provider.micOn === false ? 'مقفول' : 'شغال'));
+    row('الكاميرا', !hasMedia ? 'مش متاحة' : (provider.camOn === false ? 'مقفولة' : 'شغالة'));
     var lv = provider.noiseLevel;
     var lvName = (lv === 'off') ? 'مقفول' : ['Standard', 'High', 'Maximum'][lv || 0];
     row('عزل الضوضاء', lvName + (provider.noise && provider.noise.engineName ? ' · ' + provider.noise.engineName : ''));
@@ -249,6 +265,8 @@
       row('↳ ' + (names[id] || id.slice(-6)), c && c.open ? 'متصل' : 'لسه');
     });
     row('مشاركين في الغرفة', String((provider.peerCount ? provider.peerCount() : ids.length + 1)));
+    row('إذن المايك', permState.mic);
+    row('إذن الكاميرا', permState.cam);
     list.innerHTML = rows.join('');
   }
 
@@ -270,6 +288,18 @@
     });
     lines.push('UA: ' + navigator.userAgent);
     return lines.join('\n');
+  }
+
+
+  function showMediaBanner(msg) {
+    var b = $('mediaBanner');
+    if (!b) return;
+    $('mediaBannerText').textContent = msg;
+    b.hidden = false;
+  }
+  function hideMediaBanner() {
+    var b = $('mediaBanner');
+    if (b) b.hidden = true;
   }
 
   /* ---------- join flow ---------- */
@@ -311,6 +341,17 @@
         toast('المدرّس كتم المايك بتاعك', 6000);
       }
     });
+    provider.on('media-ready', function () { hideMediaBanner(); });
+    provider.on('media-error', function (e) {
+      var name = e && e.name;
+      var msg = (name === 'NotAllowedError')
+        ? 'المتصفح مانع المايك والكاميرا — اسمحي بيهم من إعدادات الموقع (أيقونة القفل جنب العنوان) وجربي تاني'
+        : (name === 'NotFoundError') ? 'مفيش مايك أو كاميرا على الجهاز ده'
+        : (name === 'NotReadableError') ? 'المايك أو الكاميرا مشغولة بتطبيق تاني'
+        : ('مش قادرين نشغّل المايك والكاميرا: ' + (e && e.message ? e.message : ''));
+      showMediaBanner(msg);
+      diag({ media: 'error', name: name || '', message: e && e.message });
+    });
     provider.on('noise-failed', function (e) { toast('عزل الضوضاء مش شغال — الصوت شغال طبيعي', 5000); diag({ noise: 'failed', message: e && e.message }); });
     provider.on('error', function (e) { toast(e && e.message ? e.message : 'خطأ في الاتصال', 5000); diag({ error: String(e && e.message || e) }); });
     provider.on('state', function (e) { if (e.state === 'left') { location.reload(); } });
@@ -332,6 +373,14 @@
       toast(msg, 8000);
       lobby.hidden = false;
       room.hidden = true;
+      // لو المشكلة إذن مايك/كاميرا: بانر واضح في شاشة الانضمام + زرار جرب تاني
+      var permIssue = (name === 'NotAllowedError' || name === 'NotFoundError' || name === 'NotReadableError');
+      var lb = $('lobbyMedia');
+      if (lb) {
+        lb.textContent = msg;
+        lb.hidden = !permIssue;
+      }
+      if (permIssue) showMediaBanner(msg);
       diag({ error: String(err && err.message || err) });
     });
   }
@@ -431,6 +480,8 @@
     });
 
     setInterval(renderDiag, 1000);
+  refreshPerms();
+  setInterval(refreshPerms, 4000);
   setInterval(function () {
       if (!startedAt) return;
       var s = Math.floor((Date.now() - startedAt) / 1000);
