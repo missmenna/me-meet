@@ -86,10 +86,10 @@
     var engine = self.noiseEngine || 'gtcrn';
     // GTCRN هو الافتراضي، وRNNoise احتياطي لو GTCRN فشل أو المستخدم اختاره
     function tryGtcrn() {
-      return import(base + 'gtcrn-suppressor.js').then(function (mod) {
+      return import(new URL('gtcrn-suppressor.js', document.baseURI).href).then(function (mod) {
         var NS = mod.GtcrnSuppressor || mod.default;
         if (!NS) throw new Error('gtcrn module missing');
-        return NS.attach(stream, { workletUrl: base + 'gtcrn-worklet.js', wasmUrl: new URL('gtcrn.wasm', document.baseURI).href, level: lvl })
+        return NS.attach(stream, { workletUrl: new URL('gtcrn-worklet.js', document.baseURI).href, wasmUrl: new URL('gtcrn.wasm', document.baseURI).href, level: lvl })
           .then(function (ns) { ns.engineName = 'gtcrn'; return ns; });
       });
     }
