@@ -82,15 +82,29 @@
     var audio = stream.getAudioTracks()[0];
     if (!audio) return Promise.resolve(stream);
     var base = new URL('noise/', document.baseURI).href;
-    return import(base + 'me-meet-noise.js').then(function (mod) {
-      var NS = mod.NoiseSuppressor || mod.default;
-      if (!NS) throw new Error('noise module missing');
-      return NS.attach(stream, {
-        workletUrl: base + 'noise-suppressor.worklet.js',
-        wasmUrl: base + 'rnnoise.wasm',
-        level: typeof self.noiseLevel === 'number' ? self.noiseLevel : 1
+    var lvl = typeof self.noiseLevel === 'number' ? self.noiseLevel : 1;
+    var engine = self.noiseEngine || 'gtcrn';
+    // GTCRN هو الافتراضي، وRNNoise احتياطي لو GTCRN فشل أو المستخدم اختاره
+    function tryGtcrn() {
+      return import(base + 'gtcrn-suppressor.js').then(function (mod) {
+        var NS = mod.GtcrnSuppressor || mod.default;
+        if (!NS) throw new Error('gtcrn module missing');
+        return NS.attach(stream, { workletUrl: base + 'gtcrn-worklet.js', wasmUrl: new URL('gtcrn.wasm', document.baseURI).href, level: lvl })
+          .then(function (ns) { ns.engineName = 'gtcrn'; return ns; });
       });
-    }).then(function (ns) {
+    }
+    function tryRnnoise() {
+      return import(base + 'rnnoise/me-meet-noise.js').then(function (mod) {
+        var NS = mod.NoiseSuppressor || mod.default;
+        if (!NS) throw new Error('rnnoise module missing');
+        return NS.attach(stream, { workletUrl: base + 'rnnoise/noise-suppressor.worklet.js', wasmUrl: new URL('rnnoise.wasm', document.baseURI).href, level: lvl })
+          .then(function (ns) { ns.engineName = 'rnnoise'; return ns; });
+      });
+    }
+    return (engine === 'rnnoise' ? tryRnnoise().catch(tryGtcrn) : tryGtcrn().catch(function (e) {
+      self.emit('noise-engine-fallback', { from: 'gtcrn', to: 'rnnoise', message: String(e && e.message || e) });
+      return tryRnnoise();
+    })).then(function (ns) {
       // حماية الصوت: لو المعالجة رجّعت سكوت والدخل فيه صوت، نرجع للمايك الخام
       return self._verifyNoise(stream, ns).then(function (ok) {
         if (!ok) {
@@ -107,7 +121,7 @@
       stream.getVideoTracks().forEach(function (t) { mixed.addTrack(t); });
       ns.stream.getAudioTracks().forEach(function (t) { mixed.addTrack(t); });
       self.micTrack = mixed.getAudioTracks()[0] || null;
-      self.emit('noise-ready', { level: ns.level !== undefined ? ns.level : self.noiseLevel });
+      self.emit('noise-ready', { level: ns.level !== undefined ? ns.level : self.noiseLevel, engine: ns.engineName || 'gtcrn' });
       return mixed;
     }).catch(function (err) {
       self.emit('noise-failed', { message: String(err && err.message || err) });
