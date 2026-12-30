@@ -43,6 +43,7 @@
   BaseProvider.prototype.stopScreenShare = function () { throw new Error('stopScreenShare() not implemented'); };
   BaseProvider.prototype.sendChat = function () { throw new Error('sendChat() not implemented'); };
   BaseProvider.prototype.broadcast = function () { throw new Error('broadcast() not implemented'); };
+  BaseProvider.prototype.setParticipantMuted = function () { throw new Error('setParticipantMuted() not implemented'); };
 
   var registry = {};
 
