@@ -56,6 +56,10 @@
     tile.appendChild(badge);
 
     video.addEventListener('loadedmetadata', function () { tile.classList.add('has-video'); });
+    // بعض المتصفحات (وكروم في وضع عدم العرض) بتحتاج تشغيل صريح للفيديو المحلي
+    var tryPlay = function () { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); };
+    video.addEventListener('canplay', tryPlay);
+    setTimeout(tryPlay, 300);
     if (stream && stream.getVideoTracks().length) tile.classList.add('has-video');
     return tile;
   }
