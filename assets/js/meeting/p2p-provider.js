@@ -59,17 +59,99 @@
     }
     return navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
     }).catch(function () {
       // camera may be missing/busy — fall back to audio only
-      return navigator.mediaDevices.getUserMedia({ audio: true });
+      return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
     }).then(function (stream) {
-      self.localStream = stream;
+      self.rawStream = stream;
       self.cameraTrack = stream.getVideoTracks()[0] || null;
       self.micTrack = stream.getAudioTracks()[0] || null;
+      return self._applyNoise(stream);
+    }).then(function (stream) {
+      self.localStream = stream;
       self.emit('local-stream', { stream: stream, kind: 'camera' });
       return stream;
     });
+  };
+
+  /* عزل الضوضاء: وحدة مستقلة (noise/) بتشتغل على مايك الهوست قبل الإرسال.
+     لو الوحدة مش محمّلة أو فشلت، الصوت يعدي زي ما هو والاجتماع يفضل شغال. */
+  P2PProvider.prototype._applyNoise = function (stream) {
+    var self = this;
+    var audio = stream.getAudioTracks()[0];
+    if (!audio) return Promise.resolve(stream);
+    var base = new URL('noise/', document.baseURI).href;
+    return import(base + 'me-meet-noise.js').then(function (mod) {
+      var NS = mod.NoiseSuppressor || mod.default;
+      if (!NS) throw new Error('noise module missing');
+      return NS.attach(stream, {
+        workletUrl: base + 'noise-suppressor.worklet.js',
+        wasmUrl: base + 'rnnoise.wasm',
+        level: typeof self.noiseLevel === 'number' ? self.noiseLevel : 1
+      });
+    }).then(function (ns) {
+      // حماية الصوت: لو المعالجة رجّعت سكوت والدخل فيه صوت، نرجع للمايك الخام
+      return self._verifyNoise(stream, ns).then(function (ok) {
+        if (!ok) {
+          try { ns.destroy(); } catch (e) {}
+          self.emit('noise-failed', { message: 'المعالجة رجّعت صوت ساكت — رجعنا للمايك الخام' });
+          return null;
+        }
+        return ns;
+      });
+    }).then(function (ns) {
+      if (!ns) return stream;
+      self.noise = ns;
+      var mixed = new MediaStream();
+      stream.getVideoTracks().forEach(function (t) { mixed.addTrack(t); });
+      ns.stream.getAudioTracks().forEach(function (t) { mixed.addTrack(t); });
+      self.micTrack = mixed.getAudioTracks()[0] || null;
+      self.emit('noise-ready', { level: ns.level !== undefined ? ns.level : self.noiseLevel });
+      return mixed;
+    }).catch(function (err) {
+      self.emit('noise-failed', { message: String(err && err.message || err) });
+      return stream;
+    });
+  };
+
+  P2PProvider.prototype._verifyNoise = function (rawStream, ns) {
+    var rawAudio = rawStream.getAudioTracks()[0];
+    if (!rawAudio || !ns || !ns.stream) return Promise.resolve(false);
+    var Ctx = global.AudioContext || global.webkitAudioContext;
+    if (!Ctx) return Promise.resolve(true);
+    var ctx = new Ctx();
+    function level(stream) {
+      return new Promise(function (resolve) {
+        var src = ctx.createMediaStreamSource(stream);
+        var an = ctx.createAnalyser(); an.fftSize = 2048;
+        src.connect(an);
+        var buf = new Float32Array(2048), best = 0, n = 0;
+        var iv = setInterval(function () {
+          an.getFloatTimeDomainData(buf);
+          var q = 0; for (var i = 0; i < buf.length; i++) q += buf[i] * buf[i];
+          best = Math.max(best, Math.sqrt(q / buf.length));
+          if (++n >= 10) { clearInterval(iv); try { src.disconnect(); } catch (e) {} resolve(best); }
+        }, 45);
+      });
+    }
+    return Promise.all([level(rawStream), level(ns.stream)]).then(function (r) {
+      try { ctx.close(); } catch (e) {}
+      var rawLevel = r[0], outLevel = r[1];
+      if (rawLevel < 0.002) return true;          // مفيش صوت في الأصل — مفيش حكم
+      return outLevel > Math.min(0.0015, rawLevel * 0.05);
+    }).catch(function () { try { ctx.close(); } catch (e) {} return true; });
+  };
+
+  P2PProvider.prototype.setNoiseLevel = function (level) {
+    if (level === 'off') {
+      if (this.noise && this.noise.setEnabled) this.noise.setEnabled(false);
+      return 'off';
+    }
+    if (this.noise && this.noise.setEnabled) this.noise.setEnabled(true);
+    if (this.noise && this.noise.setLevel) this.noise.setLevel(level);
+    this.noiseLevel = level;
+    return level;
   };
 
   P2PProvider.prototype._outboundStream = function () {
@@ -211,6 +293,11 @@
       this.emit('chat', { from: fromId, name: this.names[fromId] || 'Guest', text: String(msg.text || '').slice(0, 2000), at: Date.now() });
     } else if (msg.t === 'mute') {
       this.emit('peer-muted', { peerId: fromId, mic: !!msg.mic, camera: !!msg.camera });
+    } else if (msg.t === 'channel') {
+      var ch = String(msg.ch || '');
+      if (!ch) return;
+      this.emit(ch, msg.payload);
+      this.emit('channel:' + ch, msg.payload);
     } else if (msg.t === 'bye') {
       this._dropPeer(fromId);
     }
@@ -319,6 +406,12 @@
       return sender.replaceTrack(track || null).catch(function () {});
     }, this);
     return Promise.all(jobs);
+  };
+
+  /* قناة عامة: أي رسالة JSON توصل لكل المشاركين (السبورة وغيرها) */
+  P2PProvider.prototype.broadcast = function (channel, payload) {
+    if (!channel) return;
+    this._broadcast({ t: 'channel', ch: String(channel), payload: payload });
   };
 
   P2PProvider.prototype.sendChat = function (text) {
