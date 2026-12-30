@@ -312,12 +312,23 @@
   /* ---------- تسجيل الاجتماع ---------- */
   var recorder = null;
 
+  var recStatusText = '';
   function recBanner(on, text) {
     var b = $('recBanner');
     if (!b) return;
     if (text) $('recText').textContent = text;
     b.hidden = !on;
   }
+
+  /* قيد متصفح حقيقي: لما التبويب يتخفي، كروم بيخنق صوت الصفحة. بنحذر المستخدم بدل ما يكتشف بنفسه */
+  document.addEventListener('visibilitychange', function () {
+    if (!recorder || recorder.state !== 'recording') return;
+    if (document.hidden) {
+      recBanner(true, 'تحذير: رجّع تبويب الاجتماع للمقدمة — الصوت ممكن ينقطع والتسجيل يفضل شغال');
+    } else if (recStatusText) {
+      recBanner(true, recStatusText);
+    }
+  });
 
   function collectAudioStreams() {
     var list = [];
@@ -341,12 +352,39 @@
     return null;
   }
 
+  /* دمج طبقات السبورة: الرسم بيتم على canvas والـoverlay، فبنجمعهم في كانفس واحدة للتسجيل */
+  var _boardComp = null;
+  function boardComposite() {
+    if (_boardComp) return _boardComp.canvas;
+    var wrap = $('boardWrap');
+    if (!wrap || wrap.hidden) return null;
+    var c1 = document.querySelector('#whiteboard .mwb-canvas');
+    var c2 = document.querySelector('#whiteboard .mwb-overlay');
+    if (!c1) return null;
+    var w = c1.width || 1280, h = c1.height || 720;
+    var out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    var g = out.getContext('2d');
+    var timer = setInterval(function () {
+      try {
+        g.fillStyle = '#0B0320'; g.fillRect(0, 0, w, h);
+        g.drawImage(c1, 0, 0, w, h);
+        if (c2) g.drawImage(c2, 0, 0, w, h);
+      } catch (e) {}
+    }, 66);
+    _boardComp = { canvas: out, stop: function () { clearInterval(timer); } };
+    return out;
+  }
+  function stopBoardComposite() {
+    if (_boardComp) { try { _boardComp.stop(); } catch (e) {} _boardComp = null; }
+  }
+
   /* مصادر الفيديو للتسجيل: أساسي (شاشة ← سبورة ← كاميرا) + مربعات المشاركين */
   function collectVideoSources() {
     var out = [];
     var wbCanvas = null;
     var wbWrap = $('boardWrap');
-    if (wbWrap && !wbWrap.hidden) wbCanvas = document.querySelector('#whiteboard canvas');
+    if (wbWrap && !wbWrap.hidden) wbCanvas = boardComposite() || document.querySelector('#whiteboard canvas');
     var tilesEl = document.querySelectorAll('#tiles .tile');
     var screenVid = null, localVid = null, remotes = [];
     for (var i = 0; i < tilesEl.length; i++) {
@@ -395,8 +433,9 @@
       return;
     }
     recorder = new window.MeetingRecorder();
-    recorder.start({ sources: collectVideoSources(), videoElement: pickVideoElement(), videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams() }).then(function (info) {
-      recBanner(true, 'جاري التسجيل… (صوت ' + (info.hasAudio ? '✓' : '—') + ' / فيديو ' + (info.hasVideo ? '✓' : '—') + ')');
+    recorder.start({ sources: collectVideoSources(), videoElement: pickVideoElement(), videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams(), audioFallbackStream: (provider && provider.rawStream) || null }).then(function (info) {
+      recStatusText = 'جاري التسجيل… (صوت ' + (info.hasAudio ? '✓' : '—') + ' / فيديو ' + (info.hasVideo ? '✓' : '—') + ')';
+      recBanner(true, recStatusText);
       var b = $('btnRecord'); if (b) b.classList.add('is-rec');
       if (provider && provider.broadcast) provider.broadcast('recording', { on: true, by: provider.name });
       toast('بدأ التسجيل — الملف هينزل على جهازك عند الإيقاف', 6000);
@@ -411,7 +450,9 @@
     if (!recorder || recorder.state !== 'recording') return;
     var dur = Math.round((Date.now() - recorder._startedAt) / 1000);
     recorder.stop().then(function (out) {
+      stopBoardComposite();
       recBanner(false);
+      recStatusText = '';
       var b = $('btnRecord'); if (b) b.classList.remove('is-rec');
       if (provider && provider.broadcast) provider.broadcast('recording', { on: false });
       if (!out || !out.size) { toast('التسجيل طلع فاضي — جرّبي تاني', 6000); return; }
@@ -427,7 +468,7 @@
       }
       toast('التسجيل اتحفظ: ' + (out.size / 1048576).toFixed(1) + ' ميجا · ' + dur + ' ثانية', 9000);
       diag({ recording: 'saved', size: out.size, durationMs: out.durationMs, mime: out.mimeType });
-    }).catch(function (e) { toast('مشكلة في إيقاف التسجيل', 5000); });
+    }).catch(function (e) { stopBoardComposite(); toast('مشكلة في إيقاف التسجيل', 5000); });
   }
 
 
