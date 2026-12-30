@@ -197,3 +197,37 @@
   .tile { aspect-ratio: 4 / 3; }
   .ctl { min-width: 56px; padding: 6px 8px; }
 }
+
+
+/* ===== السبورة التعاونية ===== */
+.room__stage { position: relative; }
+.room__board {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; flex-direction: column; gap: 0;
+  background: #12052b; border-radius: inherit; overflow: hidden;
+}
+.room__board[hidden] { display: none; }
+.room__board-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid rgba(216,180,254,.16);
+  color: #EDE3FF; font-size: 13px; font-weight: 600;
+}
+.room__board-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.room__board .meeting-pane { flex: 1; min-height: 0; height: auto; }
+.room__board .chip {
+  font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 9px; cursor: pointer;
+  background: rgba(216,180,254,.12); color: #E7D9FF; border: 1px solid rgba(216,180,254,.22);
+}
+.room__board .chip:hover { background: rgba(216,180,254,.2); }
+@media (max-width: 640px) {
+  .room__board-head { flex-direction: column; align-items: stretch; padding: 8px 10px; }
+  .room__board-actions { justify-content: space-between; }
+}
+
+.ctl--select { padding: 0 10px; }
+.ctl--select select {
+  font: inherit; font-size: 12px; font-weight: 600;
+  background: transparent; color: inherit; border: 0; outline: none;
+  padding: 10px 2px; cursor: pointer; max-width: 130px;
+}
+.ctl--select select option { color: #190638; }
