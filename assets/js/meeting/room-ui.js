@@ -187,6 +187,14 @@
   }
 
   function bindBoard() {
+    var th = $('btnTheme');
+    if (th) th.addEventListener('click', function () {
+      var cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      var next = cur === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('memmet.theme', next); } catch (e) {}
+      if (wb && wb.setTheme) { try { wb.setTheme(next); } catch (e) {} }
+    });
     var cp = $('btnDiagCopy');
     if (cp) cp.addEventListener('click', function () {
       var txt = diagReport();
@@ -423,6 +431,13 @@
 
   /* ---------- boot ---------- */
   bindControls();
+
+  (function initTheme() {
+    try {
+      var saved = localStorage.getItem('memmet.theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) {}
+  })();
 
   (function initRole() {
     var savedName = localStorage.getItem('mm.name');
