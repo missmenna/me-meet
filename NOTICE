@@ -1,0 +1,22 @@
+ME MEET — third-party notices
+Owner: Menna Emad. Project license: MIT (see LICENSE).
+
+1) GTCRN noise suppression (default engine in the meeting room)
+   - Model: GTCRN, MIT License.
+   - Author / copyright: Rong Xiaobin (Xiaobin-Rong/gtcrn).
+   - Trained on DNS3 and VCTK-DEMAND datasets. Dataset licenses are the
+     responsibility of the model author; the model weights are distributed
+     under MIT as stated by the author.
+   - Browser WASM packaging: sapphi-red/web-noise-suppressor (MIT).
+   - Files: noise/gtcrn-suppressor.js, noise/gtcrn-worklet.js, gtcrn.wasm
+
+2) RNNoise noise suppression (fallback engine, kept until real-device tests pass)
+   - RNNoise, BSD-3-Clause, Xiph.Org (Jean-Marc Valin).
+   - Commercial use permitted under BSD-3.
+   - Files: noise/rnnoise/me-meet-noise.js, noise/rnnoise/noise-suppressor.worklet.js, rnnoise.wasm
+
+3) ME MEET whiteboard
+   - MeetWhiteboard module, MIT, (c) 2026 Menna Emad.
+   - Files: vendor/meet-whiteboard/meet-whiteboard.js, meet-whiteboard.css
+
+4) PeerJS (WebRTC signaling) — MIT, loaded from unpkg at runtime.
