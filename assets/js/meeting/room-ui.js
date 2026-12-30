@@ -341,17 +341,34 @@
     return null;
   }
 
-  function pickVideoElement() {
+  /* مصادر الفيديو للتسجيل: أساسي (شاشة ← سبورة ← كاميرا) + مربعات المشاركين */
+  function collectVideoSources() {
+    var out = [];
+    var wbCanvas = null;
+    var wbWrap = $('boardWrap');
+    if (wbWrap && !wbWrap.hidden) wbCanvas = document.querySelector('#whiteboard canvas');
     var tilesEl = document.querySelectorAll('#tiles .tile');
-    var screen = null, local = null;
+    var screenVid = null, localVid = null, remotes = [];
     for (var i = 0; i < tilesEl.length; i++) {
       var t = tilesEl[i];
       var v = t.querySelector('video');
       if (!v) continue;
-      if (t.classList.contains('is-screen')) screen = v;
-      if (t.dataset.peer === 'local') local = v;
+      if (t.classList.contains('is-screen')) screenVid = v;
+      else if (t.dataset.peer === 'local') localVid = v;
+      else remotes.push(v);
     }
-    return screen || local || (document.querySelector('#tiles video'));
+    if (screenVid && screenVid.videoWidth) out.push({ el: screenVid, type: 'main' });
+    else if (wbCanvas) out.push({ el: wbCanvas, type: 'main' });
+    else if (localVid) out.push({ el: localVid, type: 'main' });
+    if (screenVid && wbCanvas) out.push({ el: wbCanvas, type: 'pip' });
+    remotes.forEach(function (v) { if (v.videoWidth) out.push({ el: v, type: 'pip' }); });
+    if (out.length && out[0].el !== localVid && localVid) out.push({ el: localVid, type: 'pip' });
+    return out;
+  }
+
+  function pickVideoElement() {
+    var srcs = collectVideoSources();
+    return srcs.length ? srcs[0].el : document.querySelector('#tiles video');
   }
 
   function waitForMedia(timeoutMs) {
@@ -378,7 +395,7 @@
       return;
     }
     recorder = new window.MeetingRecorder();
-    recorder.start({ videoElement: pickVideoElement(), videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams() }).then(function (info) {
+    recorder.start({ sources: collectVideoSources(), videoElement: pickVideoElement(), videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams() }).then(function (info) {
       recBanner(true, 'جاري التسجيل… (صوت ' + (info.hasAudio ? '✓' : '—') + ' / فيديو ' + (info.hasVideo ? '✓' : '—') + ')');
       var b = $('btnRecord'); if (b) b.classList.add('is-rec');
       if (provider && provider.broadcast) provider.broadcast('recording', { on: true, by: provider.name });
