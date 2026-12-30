@@ -195,6 +195,11 @@
       try { localStorage.setItem('memmet.theme', next); } catch (e) {}
       if (wb && wb.setTheme) { try { wb.setTheme(next); } catch (e) {} }
     });
+    var rb = $('btnRecord');
+    if (rb) rb.addEventListener('click', function () {
+      if (recorder && recorder.state === 'recording') stopRecording();
+      else startRecording();
+    });
     var mr = $('btnMediaRetry');
     if (mr) mr.addEventListener('click', function () {
       if (provider && provider.retryMedia) provider.retryMedia();
@@ -302,6 +307,71 @@
     if (b) b.hidden = true;
   }
 
+
+  /* ---------- تسجيل الاجتماع ---------- */
+  var recorder = null;
+
+  function recBanner(on, text) {
+    var b = $('recBanner');
+    if (!b) return;
+    if (text) $('recText').textContent = text;
+    b.hidden = !on;
+  }
+
+  function collectAudioStreams() {
+    var list = [];
+    if (provider) {
+      if (provider.localStream) list.push(provider.localStream);
+      if (provider.screenStream) list.push(provider.screenStream);
+      Object.keys(provider.remoteStreams || {}).forEach(function (id) {
+        list.push(provider.remoteStreams[id]);
+      });
+    }
+    return list;
+  }
+
+  function pickVideoTrack() {
+    if (provider && provider.screenStream && provider.screenStream.getVideoTracks().length) {
+      return provider.screenStream.getVideoTracks()[0];
+    }
+    if (provider && provider.localStream && provider.localStream.getVideoTracks().length) {
+      return provider.localStream.getVideoTracks()[0];
+    }
+    return null;
+  }
+
+  function startRecording() {
+    if (!window.MeetingRecorder) { toast('التسجيل مش محمّل'); return; }
+    recorder = new window.MeetingRecorder();
+    recorder.start({ videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams() }).then(function (info) {
+      recBanner(true, 'جاري التسجيل… (صوت ' + (info.hasAudio ? '✓' : '—') + ' / فيديو ' + (info.hasVideo ? '✓' : '—') + ')');
+      var b = $('btnRecord'); if (b) b.classList.add('is-rec');
+      if (provider && provider.broadcast) provider.broadcast('recording', { on: true, by: provider.name });
+      toast('بدأ التسجيل — الملف هينزل على جهازك عند الإيقاف', 6000);
+      diag({ recording: 'on' });
+    }).catch(function (err) {
+      toast('التسجيل مش قادر يبدأ: ' + (err && err.message ? err.message : err), 6000);
+      diag({ recording: 'error', message: String(err && err.message || err) });
+    });
+  }
+
+  function stopRecording() {
+    if (!recorder || recorder.state !== 'recording') return;
+    var dur = Math.round((Date.now() - recorder._startedAt) / 1000);
+    recorder.stop().then(function (out) {
+      recBanner(false);
+      var b = $('btnRecord'); if (b) b.classList.remove('is-rec');
+      if (provider && provider.broadcast) provider.broadcast('recording', { on: false });
+      if (!out || !out.size) { toast('التسجيل طلع فاضي — جرّبي تاني', 6000); return; }
+      var name = 'me-meet-' + (provider && provider.code ? provider.code : 'room') + '-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + (out.mimeType.indexOf('audio') === 0 ? '.webm' : '.webm');
+      var a = document.createElement('a');
+      a.href = out.url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('التسجيل اتحفظ: ' + (out.size / 1048576).toFixed(1) + ' ميجا · ' + dur + ' ثانية', 9000);
+      diag({ recording: 'saved', size: out.size, durationMs: out.durationMs, mime: out.mimeType });
+    }).catch(function (e) { toast('مشكلة في إيقاف التسجيل', 5000); });
+  }
+
   /* ---------- join flow ---------- */
   function join(code, name) {
     if (!code) { toast('اكتب كود الغرفة'); return; }
@@ -327,6 +397,11 @@
     provider.on('peers-changed', function () { renderPeople(); });
     provider.on('chat', function (e) { addChat(e); });
     provider.on('noise-ready', function () { diag({ noise: 'ready' }); });
+    provider.on('recording', function (e) {
+      if (!e) return;
+      if (e.on) recBanner(true, 'المضيفة بتسجّل الاجتماع');
+      else recBanner(false);
+    });
     provider.on('board-permission', function (e) {
       if (!e) return;
       boardWritable = !!e.write;
