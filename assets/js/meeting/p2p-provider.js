@@ -394,6 +394,18 @@
 
   P2PProvider.prototype.startScreenShare = function () {
     var self = this;
+    // المصدر قابل للتبديل: متصفح (getDisplayMedia) أو تطبيق أندرويد (MediaProjection عبر الجسر)
+    var cap = global.MeetingCapture;
+    var prefer = global.ME_MEET_CAPTURE || 'auto';
+    if (cap) {
+      return cap.getStream({ audio: true, prefer: prefer }).catch(function (err) {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) throw err;
+        if (err && err.message === 'no_screen_source') {
+          throw new Error('مشاركة الشاشة مش مدعومة على المتصفح ده — على أندرويد محتاجة تطبيق ME MEET');
+        }
+        throw err;
+      }).then(function (stream) { return self._applyScreenStream(stream); });
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
       return Promise.reject(new Error('مشاركة الشاشة مش مدعومة على المتصفح/الجهاز ده'));
     }
@@ -405,6 +417,18 @@
         self.emit('local-stream', { stream: stream, kind: 'screen' });
         return stream;
       });
+    });
+  };
+
+  P2PProvider.prototype._applyScreenStream = function (stream) {
+    var self = this;
+    this.screenStream = stream;
+    this.screenSource = stream.__meMeetSource || 'browser';
+    var track = stream.getVideoTracks()[0];
+    track.addEventListener('ended', function () { self.stopScreenShare(); });
+    return self._replaceVideoTrack(track).then(function () {
+      self.emit('local-stream', { stream: stream, kind: 'screen', source: self.screenSource });
+      return stream;
     });
   };
 
