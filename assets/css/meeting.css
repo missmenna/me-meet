@@ -246,3 +246,11 @@
   margin: 10px; font: inherit; font-size: 12px; padding: 8px 12px; border-radius: 9px; cursor: pointer;
   background: rgba(216,180,254,.12); color: #E7D9FF; border: 1px solid rgba(216,180,254,.24);
 }
+
+.roles { display: flex; gap: 8px; }
+.role {
+  flex: 1; font: inherit; font-size: 12.5px; font-weight: 600; padding: 10px 8px;
+  border-radius: 10px; cursor: pointer; background: rgba(216,180,254,.08);
+  color: #E7D9FF; border: 1px solid rgba(216,180,254,.22);
+}
+.role.is-on { background: #801FE8; border-color: #801FE8; color: #fff; }
