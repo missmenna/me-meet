@@ -9,6 +9,8 @@
   var provider = null;
   var startedAt = 0;
   var micOn = true, camOn = true, sharing = false;
+  var myRole = localStorage.getItem('mm.role') || 'host';
+  var boardWritable = (myRole !== 'student');
   var names = {};
 
   function diag(state) {
@@ -143,7 +145,7 @@
   /* ---------- whiteboard (وحدة مستقلة: MeetWhiteboard) ---------- */
   var wb = null, wbRoom = null;
 
-  function boardAllowed() { return true; }
+  function boardAllowed() { return boardWritable; }
 
   function openBoard() {
     var wrap = $('boardWrap');
@@ -157,7 +159,7 @@
         container: '#whiteboard',
         room: wbRoom,
         user: user,
-        readOnly: !boardAllowed(),
+        readOnly: !boardWritable,
         persist: true,
         theme: (document.documentElement.dataset.theme === 'dark') ? 'dark' : 'light',
         transport: window.MeetWhiteboard.transports.bridge({
@@ -202,8 +204,10 @@
     if (c) c.addEventListener('click', closeBoard);
     var a = $('btnBoardAllow');
     if (a) a.addEventListener('click', function () {
-      if (!wb) return;
-      wb.setReadOnly(false);
+      if (!provider || !provider.isHost) { toast('السماح بالكتابة للمدرّس بس'); return; }
+      if (provider.broadcast) provider.broadcast('board-permission', { write: true });
+      boardWritable = true;
+      if (wb) wb.setReadOnly(false);
       toast('الطلاب يقدروا يكتبوا على السبورة');
     });
     var sv = $('btnBoardSave');
@@ -272,7 +276,7 @@
     $('engineLabel').textContent = (window.ME_MEET.engine || 'p2p').toUpperCase();
     diag({ joining: true, code: code });
 
-    provider = window.ME_MEET.createMeetingProvider(window.ME_MEET.engine, { name: name });
+    provider = window.ME_MEET.createMeetingProvider(window.ME_MEET.engine, { name: name, role: myRole });
     window.__meet = { provider: provider, wb: null };
 
     provider.on('local-stream', function (e) { upsertLocal(e.stream, e.kind); });
@@ -285,6 +289,12 @@
     provider.on('peers-changed', function () { renderPeople(); });
     provider.on('chat', function (e) { addChat(e); });
     provider.on('noise-ready', function () { diag({ noise: 'ready' }); });
+    provider.on('board-permission', function (e) {
+      if (!e) return;
+      boardWritable = !!e.write;
+      if (wb) wb.setReadOnly(!boardWritable);
+      if (boardWritable) toast('المدرّس سمح بالكتابة على السبورة', 5000);
+    });
     provider.on('host-mute', function (e) {
       if (e && e.mic) {
         provider.setMicEnabled(false);
@@ -297,7 +307,7 @@
     provider.on('error', function (e) { toast(e && e.message ? e.message : 'خطأ في الاتصال', 5000); diag({ error: String(e && e.message || e) }); });
     provider.on('state', function (e) { if (e.state === 'left') { location.reload(); } });
 
-    provider.join({ code: code, name: name }).then(function (info) {
+    provider.join({ code: code, name: name, role: myRole }).then(function (info) {
       startedAt = Date.now();
       renderPeople();
       diag(snapshot());
@@ -413,6 +423,26 @@
 
   /* ---------- boot ---------- */
   bindControls();
+
+  (function initRole() {
+    var savedName = localStorage.getItem('mm.name');
+    if (savedName && $('joinName') && !$('joinName').value) $('joinName').value = savedName;
+    var pick = $('rolePick');
+    if (pick) {
+      pick.querySelectorAll('.role').forEach(function (b) {
+        if (b.dataset.role === myRole) { pick.querySelectorAll('.role').forEach(function (x) { x.classList.remove('is-on'); }); b.classList.add('is-on'); }
+        b.addEventListener('click', function () {
+          pick.querySelectorAll('.role').forEach(function (x) { x.classList.remove('is-on'); });
+          b.classList.add('is-on');
+          myRole = b.dataset.role;
+          boardWritable = (myRole !== 'student');
+          localStorage.setItem('mm.role', myRole);
+        });
+      });
+    }
+    var nm = $('joinName');
+    if (nm) nm.addEventListener('change', function () { localStorage.setItem('mm.name', nm.value.trim()); });
+  })();
 
   var roomParam = (params.get('room') || '').trim();
   var nameParam = (params.get('name') || '').trim();
