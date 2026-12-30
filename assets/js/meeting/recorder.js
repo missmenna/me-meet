@@ -61,27 +61,47 @@
     if (connected) {
       dest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
     }
-    // الفيديو بيتجمّع على canvas بمعدل ثابت: لو الشاشة ساكنة مفيش فريمات جديدة،
-    // والـMediaRecorder كان بيبدأ يسجل بس لما يحصل تغيير. الرسم على canvas بيضمن
-    // تدفق فريمات مستمر من أول لحظة.
+    // تركيب الفيديو: مصدر أساسي (شاشة/سبورة/كاميرا) + مربعات صغيرة للمشاركين.
+    // بنرسم على canvas بمعدل 15 فريم/ثانية، فالفريمات بتتدفق من أول لحظة
+    // حتى لو الشاشة ساكنة تمامًا (ده كان سبب إن التسجيل مكنش بيبدأ).
     var videoTrack = null;
-    if (opts.videoElement && opts.videoElement.videoWidth) {
+    var sources = opts.sources || [];
+    if (!sources.length && opts.videoElement) sources = [{ el: opts.videoElement, type: 'main' }];
+    sources = sources.filter(function (s) { return s && s.el; });
+    if (sources.length) {
       try {
-        var vw = opts.videoElement.videoWidth || 640;
-        var vh = opts.videoElement.videoHeight || 360;
+        var main = sources.filter(function (s) { return s.type === 'main'; })[0] || sources[0];
+        var mw = main.el.videoWidth || main.el.width || 1280;
+        var mh = main.el.videoHeight || main.el.height || 720;
         var canvas = document.createElement('canvas');
-        canvas.width = vw; canvas.height = vh;
+        canvas.width = mw; canvas.height = mh;
         var g = canvas.getContext('2d');
-        var el = opts.videoElement;
+        var pips = sources.filter(function (s) { return s !== main; });
         var draw = function () {
           if (self.state !== 'recording') return;
-          try { g.drawImage(el, 0, 0, vw, vh); } catch (e) {}
+          try {
+            g.fillStyle = '#12052B'; g.fillRect(0, 0, mw, mh);
+            try { g.drawImage(main.el, 0, 0, mw, mh); } catch (e) {}
+            var pw = Math.round(mw * 0.22), ph = Math.round(pw * 0.5625), pad = Math.round(mw * 0.012);
+            pips.slice(0, 4).forEach(function (s, i) {
+              var x = mw - pw - pad, y = mh - (ph + pad) * (i + 1) - pad;
+              try {
+                g.save();
+                g.beginPath();
+                if (g.roundRect) { g.roundRect(x, y, pw, ph, 12); } else { g.rect(x, y, pw, ph); }
+                g.clip();
+                g.drawImage(s.el, x, y, pw, ph);
+                g.restore();
+                g.strokeStyle = 'rgba(216,180,254,.7)'; g.lineWidth = Math.max(2, Math.round(mw / 640));
+                g.strokeRect(x, y, pw, ph);
+              } catch (e) {}
+            });
+          } catch (e) {}
           self._raf = requestAnimationFrame(draw);
         };
         var stream = canvas.captureStream(15);
         videoTrack = stream.getVideoTracks()[0];
         self._canvas = canvas; self._raf = null;
-        // نبدأ الرسم بعد ما نسجل الحالة
         setTimeout(function () { if (self.state === 'recording') draw(); }, 0);
       } catch (e) { videoTrack = opts.videoTrack || null; }
     } else if (opts.videoTrack) {
