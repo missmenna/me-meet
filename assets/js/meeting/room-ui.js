@@ -519,8 +519,13 @@
     });
 
     $('btnChat').addEventListener('click', function () {
-      $('side').classList.toggle('is-open');
+      var side = $('side');
+      // على الشاشات الكبيرة: فتح/قفل اللوحة الجانبية. على الموبايل: درج منزلق.
+      if (window.matchMedia('(min-width: 861px)').matches) side.classList.toggle('is-closed');
+      else side.classList.toggle('is-open');
     });
+    var sc = $('sideClose');
+    if (sc) sc.addEventListener('click', function () { $('side').classList.add('is-closed'); });
 
     $('btnLeave').addEventListener('click', function () {
       if (provider) provider.leave();
