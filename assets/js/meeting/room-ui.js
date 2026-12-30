@@ -320,7 +320,16 @@
       renderPeople();
       diag(snapshot());
     }).catch(function (err) {
-      toast(err && err.message ? err.message : 'مقدرناش ندخل الغرفة', 6000);
+      var msg = (err && err.message) ? err.message : 'مقدرناش ندخل الغرفة';
+      var name = err && err.name;
+      if (name === 'NotAllowedError' || /Permission|denied/i.test(msg)) {
+        msg = 'لازم تسمحي بالمايك والكاميرا للصفحة من إعدادات المتصفح، وبعدين جرّبي تاني';
+      } else if (name === 'NotFoundError' || /Requested device not found/i.test(msg)) {
+        msg = 'مفيش مايك أو كاميرا متاحة على الجهاز ده';
+      } else if (name === 'NotReadableError') {
+        msg = 'المايك أو الكاميرا مشغولة بتطبيق تاني — اقفليه وجرّبي';
+      }
+      toast(msg, 8000);
       lobby.hidden = false;
       room.hidden = true;
       diag({ error: String(err && err.message || err) });
@@ -431,6 +440,18 @@
 
   /* ---------- boot ---------- */
   bindControls();
+
+  (function initInApp() {
+    var ua = navigator.userAgent || '';
+    var inApp = /Telegram|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(ua);
+    var note = $('lobbyNote');
+    if (inApp && note) {
+      note.innerHTML = '<b style="color:#FFD9A0">إنتي جوه متصفح تطبيق (' +
+        (/Telegram/i.test(ua) ? 'تليجرام' : /WhatsApp/i.test(ua) ? 'واتساب' : 'تطبيق تاني') +
+        ') — المايك والكاميرا غالبًا مش هيشتغلوا هنا.</b><br>افتحي الرابط في كروم أو سفاري: ' +
+        '<span style="user-select:all;direction:ltr;display:inline-block">' + location.origin + location.pathname + '</span>';
+    }
+  })();
 
   (function initTheme() {
     try {
