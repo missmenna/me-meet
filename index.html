@@ -88,7 +88,7 @@
       <a class="nav__item" href="meeting.html" data-i18n-title="nav.instant"><svg><use href="#i-video"/></svg><span data-i18n="nav.instant">اجتماع فوري</span></a>
       <a class="nav__item" href="#" data-i18n-title="nav.calendar"><svg><use href="#i-calendar"/></svg><span data-i18n="nav.calendar">جدولي الخاص</span></a>
       <a class="nav__item" href="#" data-i18n-title="nav.board"><svg><use href="#i-board"/></svg><span data-i18n="nav.board">اللوحة البيضاء</span></a>
-      <a class="nav__item" href="#" data-i18n-title="nav.recordings"><svg><use href="#i-record"/></svg><span data-i18n="nav.recordings">التسجيلات</span><span class="nav__badge">7</span></a>
+      <a class="nav__item" href="#" data-i18n-title="nav.recordings"><svg><use href="#i-record"/></svg><span data-i18n="nav.recordings">التسجيلات</span><span class="nav__badge" title="مثال">7</span></a>
       <a class="nav__item" href="#" data-i18n-title="nav.people"><svg><use href="#i-users"/></svg><span data-i18n="nav.people">المشاركون</span></a>
       <a class="nav__item" href="#" data-i18n-title="nav.analytics"><svg><use href="#i-chart"/></svg><span data-i18n="nav.analytics">الإحصائيات</span></a>
 
@@ -252,6 +252,11 @@
         </div>
       </section>
 
+      <!-- لافتة توضيح: البيانات هنا أمثلة للعرض -->
+      <div id="demoNotice" role="note" style="margin:14px 0;padding:12px 16px;border-radius:14px;background:rgba(128,31,232,.12);border:1px solid rgba(166,77,255,.35);color:inherit;font-size:14px;display:flex;gap:10px;align-items:center">
+        <strong style="white-space:nowrap">واجهة تجريبية</strong>
+        <span>الأرقام والاجتماعات والمواعيد الظاهرة هنا <b>أمثلة للعرض فقط</b> — مش بيانات حقيقية ومش مسجّلة من حسابك.</span>
+      </div>
       <!-- Stats + meetings + calendar -->
       <section class="tri">
         <div class="card stats-panel">
@@ -261,24 +266,24 @@
           </div>
           <div class="stats-grid">
             <div class="stat-tile">
-              <div class="stat-tile__label" data-i18n="stats.1">اجتماعات اليوم</div>
+              <div class="stat-tile__label" data-i18n="stats.1">اجتماعات اليوم <span style="opacity:.6;font-size:11px">(مثال)</span></div>
               <div class="stat-tile__value">4</div>
             </div>
             <div class="stat-tile">
-              <div class="stat-tile__label" data-i18n="stats.2">مشاركون نشطون</div>
+              <div class="stat-tile__label" data-i18n="stats.2">مشاركون نشطون <span style="opacity:.6;font-size:11px">(مثال)</span></div>
               <div class="stat-tile__value">18</div>
             </div>
             <div class="stat-tile">
-              <div class="stat-tile__label" data-i18n="stats.3">ساعات التعاون</div>
+              <div class="stat-tile__label" data-i18n="stats.3">ساعات التعاون <span style="opacity:.6;font-size:11px">(مثال)</span></div>
               <div class="stat-tile__value">12.5<small>h</small></div>
             </div>
             <div class="stat-tile">
-              <div class="stat-tile__label" data-i18n="stats.4">تسجيلات محفوظة</div>
+              <div class="stat-tile__label" data-i18n="stats.4">تسجيلات محفوظة <span style="opacity:.6;font-size:11px">(مثال)</span></div>
               <div class="stat-tile__value">7</div>
             </div>
           </div>
           <div class="stats-panel__foot">
-            <span class="stat__delta"><svg><use href="#i-trend"/></svg><span data-i18n="stats.delta">+18% عن الأسبوع اللي فات</span></span>
+            <span class="stat__delta"><svg><use href="#i-trend"/></svg><span data-i18n="stats.delta">+18% عن الأسبوع اللي فات (مثال)</span></span>
           </div>
         </div>
 
