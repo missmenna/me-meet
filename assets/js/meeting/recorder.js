@@ -61,7 +61,33 @@
     if (connected) {
       dest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
     }
-    if (opts.videoTrack) tracks.push(opts.videoTrack);
+    // الفيديو بيتجمّع على canvas بمعدل ثابت: لو الشاشة ساكنة مفيش فريمات جديدة،
+    // والـMediaRecorder كان بيبدأ يسجل بس لما يحصل تغيير. الرسم على canvas بيضمن
+    // تدفق فريمات مستمر من أول لحظة.
+    var videoTrack = null;
+    if (opts.videoElement && opts.videoElement.videoWidth) {
+      try {
+        var vw = opts.videoElement.videoWidth || 640;
+        var vh = opts.videoElement.videoHeight || 360;
+        var canvas = document.createElement('canvas');
+        canvas.width = vw; canvas.height = vh;
+        var g = canvas.getContext('2d');
+        var el = opts.videoElement;
+        var draw = function () {
+          if (self.state !== 'recording') return;
+          try { g.drawImage(el, 0, 0, vw, vh); } catch (e) {}
+          self._raf = requestAnimationFrame(draw);
+        };
+        var stream = canvas.captureStream(15);
+        videoTrack = stream.getVideoTracks()[0];
+        self._canvas = canvas; self._raf = null;
+        // نبدأ الرسم بعد ما نسجل الحالة
+        setTimeout(function () { if (self.state === 'recording') draw(); }, 0);
+      } catch (e) { videoTrack = opts.videoTrack || null; }
+    } else if (opts.videoTrack) {
+      videoTrack = opts.videoTrack;
+    }
+    if (videoTrack) tracks.push(videoTrack);
     if (!tracks.length) return Promise.reject(new Error('مفيش صوت ولا فيديو للتسجيل'));
 
     var mixed = new global.MediaStream(tracks);
@@ -86,6 +112,7 @@
     var self = this;
     if (this.state !== 'recording') return Promise.resolve(null);
     this.state = 'stopping';
+    if (this._raf) { try { cancelAnimationFrame(this._raf); } catch (e) {} this._raf = null; }
     return new Promise(function (resolve) {
       self._rec.onstop = function () {
         var mime = self._rec.mimeType || 'video/webm';
@@ -97,6 +124,7 @@
         };
         self.state = 'idle';
         try { if (self._ctx) self._ctx.close(); } catch (e) {}
+        self._canvas = null;
         self._ctx = null;
         resolve(out);
       };
