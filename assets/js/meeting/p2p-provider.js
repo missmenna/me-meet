@@ -217,6 +217,9 @@
         self._wirePeer(peer);
         var conn = peer.connect(self.hostId(), { reliable: true, metadata: { name: self.name } });
         conn.on('open', function () {
+          // لازم _bindConn مش مجرد تخزين: هي اللي بتربط مستقبِل الرسائل
+          // (من غيرها الضيف بيبعت ومش بيستقبل شات ولا سبورة ولا كتم)
+          self._bindConn(conn);
           self.conns[self.hostId()] = conn;
           conn.send({ t: 'hello', name: self.name, id: peer.id });
           resolve();
