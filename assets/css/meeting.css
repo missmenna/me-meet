@@ -234,3 +234,15 @@
   padding: 10px 2px; cursor: pointer; max-width: 130px;
 }
 .ctl--select select option { color: #190638; }
+
+.people__mute {
+  margin-inline-start: auto; font: inherit; font-size: 11px; font-weight: 600;
+  padding: 4px 9px; border-radius: 8px; cursor: pointer;
+  background: rgba(216,180,254,.12); color: #E7D9FF; border: 1px solid rgba(216,180,254,.24);
+}
+.people__mute.is-on { background: #E23C5A; border-color: #E23C5A; color: #fff; }
+.people li { display: flex; align-items: center; gap: 8px; }
+#panelDiag .chip {
+  margin: 10px; font: inherit; font-size: 12px; padding: 8px 12px; border-radius: 9px; cursor: pointer;
+  background: rgba(216,180,254,.12); color: #E7D9FF; border: 1px solid rgba(216,180,254,.24);
+}
