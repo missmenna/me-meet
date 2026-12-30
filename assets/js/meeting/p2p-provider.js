@@ -44,6 +44,8 @@
     this.remoteStreams = {}; // peerId -> MediaStream
     this.micOn = true;
     this.camOn = true;
+    this.noiseLevel = 1;
+    this.noiseEngine = 'gtcrn';
   }
   P2PProvider.prototype = Object.create(ME.BaseProvider.prototype);
   P2PProvider.prototype.constructor = P2PProvider;
@@ -310,6 +312,8 @@
       this.emit('chat', { from: fromId, name: this.names[fromId] || 'Guest', text: String(msg.text || '').slice(0, 2000), at: Date.now() });
     } else if (msg.t === 'mute') {
       this.emit('peer-muted', { peerId: fromId, mic: !!msg.mic, camera: !!msg.camera });
+    } else if (msg.t === 'host-mute') {
+      this.emit('host-mute', { peerId: fromId, mic: !!msg.mic });
     } else if (msg.t === 'channel') {
       var ch = String(msg.ch || '');
       if (!ch) return;
@@ -426,6 +430,13 @@
   };
 
   /* قناة عامة: أي رسالة JSON توصل لكل المشاركين (السبورة وغيرها) */
+  /* كتم مشارك من الهوست (المدرّسة تقدر تكتم طالب) */
+  P2PProvider.prototype.setParticipantMuted = function (peerId, muted) {
+    var c = this.conns[peerId];
+    if (!c) return false;
+    try { c.send({ t: 'host-mute', mic: !!muted }); return true; } catch (e) { return false; }
+  };
+
   P2PProvider.prototype.broadcast = function (channel, payload) {
     if (!channel) return;
     this._broadcast({ t: 'channel', ch: String(channel), payload: payload });
