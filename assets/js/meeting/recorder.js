@@ -92,9 +92,13 @@
           try {
             g.fillStyle = '#12052B'; g.fillRect(0, 0, mw, mh);
             try { g.drawImage(main.el, 0, 0, mw, mh); } catch (e) {}
-            var pw = Math.round(mw * 0.22), ph = Math.round(pw * 0.5625), pad = Math.round(mw * 0.012);
+            var pad = Math.round(mw * 0.012);
+            var stackY = mh - pad;
             pips.slice(0, 4).forEach(function (s, i) {
-              var x = mw - pw - pad, y = mh - (ph + pad) * (i + 1) - pad;
+              var pw = Math.round(mw * 0.22 * (s.scale || 1));
+              var ph = Math.round(pw * 0.5625);
+              var x = mw - pw - pad, y = stackY - ph;
+              stackY = y - pad;
               try {
                 g.save();
                 g.beginPath();
