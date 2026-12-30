@@ -10,10 +10,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/css/style.css?v=20261230-2" />
-<link rel="stylesheet" href="assets/css/meeting.css?v=20261230-2" />
-<link rel="stylesheet" href="vendor/meet-whiteboard/meet-whiteboard.css?v=20261230-2" />
-<link rel="stylesheet" href="assets/css/redesign.css?v=20261230-2" />
+<link rel="stylesheet" href="assets/css/style.css?v=20261230-3" />
+<link rel="stylesheet" href="assets/css/meeting.css?v=20261230-3" />
+<link rel="stylesheet" href="vendor/meet-whiteboard/meet-whiteboard.css?v=20261230-3" />
+<link rel="stylesheet" href="assets/css/redesign.css?v=20261230-3" />
 </head>
 <body class="room-body">
 
@@ -44,6 +44,8 @@
       <input id="joinCode" type="text" placeholder="مثال: MATH9" maxlength="10" autocapitalize="characters" />
     </label>
 
+    <div class="room__media" id="lobbyMedia" hidden></div>
+
     <div class="lobby__actions">
       <button class="btn btn--primary" id="btnCreate">إنشاء غرفة جديدة</button>
       <button class="btn btn--outline" id="btnJoin">انضمام بكود</button>
@@ -68,6 +70,11 @@
       <button class="room__copy" id="btnTheme" type="button" title="تبديل الوضع">الوضع</button>
     </div>
   </header>
+
+  <div class="room__media" id="mediaBanner" hidden>
+    <span id="mediaBannerText">المتصفح مانع المايك والكاميرا</span>
+    <button class="room__copy" id="btnMediaRetry" type="button">جرب تاني</button>
+  </div>
 
   <div class="room__stage">
     <div class="tiles" id="tiles"></div>
@@ -140,11 +147,11 @@
 </svg>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="assets/js/meeting/adapter.js?v=20261230-2"></script>
-<script src="assets/js/meeting/capture.js?v=20261230-2"></script>
-<script src="assets/js/meeting/noise.js?v=20261230-2"></script>
-<script src="assets/js/meeting/p2p-provider.js?v=20261230-2"></script>
-<script src="vendor/meet-whiteboard/meet-whiteboard.js?v=20261230-2"></script>
-<script src="assets/js/meeting/room-ui.js?v=20261230-2"></script>
+<script src="assets/js/meeting/adapter.js?v=20261230-3"></script>
+<script src="assets/js/meeting/capture.js?v=20261230-3"></script>
+<script src="assets/js/meeting/noise.js?v=20261230-3"></script>
+<script src="assets/js/meeting/p2p-provider.js?v=20261230-3"></script>
+<script src="vendor/meet-whiteboard/meet-whiteboard.js?v=20261230-3"></script>
+<script src="assets/js/meeting/room-ui.js?v=20261230-3"></script>
 </body>
 </html>
