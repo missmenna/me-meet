@@ -263,3 +263,14 @@
 }
 .room__media[hidden] { display: none; }
 [data-theme="light"] .room__media { background: #FDECEF; border-color: #F3B9C4; color: #8A1B2E; }
+
+.room__rec {
+  display: flex; align-items: center; gap: 8px; justify-content: center;
+  margin: 8px 12px 0; padding: 8px 14px; border-radius: 12px;
+  background: rgba(226,60,90,.16); border: 1px solid rgba(226,60,90,.45);
+  color: #FFD9DF; font-size: 13px; font-weight: 700;
+}
+.room__rec[hidden] { display: none; }
+.room__rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #FF4D6D; animation: recPulse 1.2s infinite; }
+@keyframes recPulse { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+.ctl.is-rec { background: #E23C5A !important; border-color: #E23C5A !important; color: #fff !important; }
