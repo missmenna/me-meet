@@ -187,6 +187,7 @@
   }
 
   function bindBoard() {
+    bindRecs();
     var th = $('btnTheme');
     if (th) th.addEventListener('click', function () {
       var cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
@@ -340,10 +341,44 @@
     return null;
   }
 
+  function pickVideoElement() {
+    var tilesEl = document.querySelectorAll('#tiles .tile');
+    var screen = null, local = null;
+    for (var i = 0; i < tilesEl.length; i++) {
+      var t = tilesEl[i];
+      var v = t.querySelector('video');
+      if (!v) continue;
+      if (t.classList.contains('is-screen')) screen = v;
+      if (t.dataset.peer === 'local') local = v;
+    }
+    return screen || local || (document.querySelector('#tiles video'));
+  }
+
+  function waitForMedia(timeoutMs) {
+    if (provider && provider.localStream) return Promise.resolve(true);
+    return new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; resolve(!!(provider && provider.localStream)); } }, timeoutMs || 5000);
+      if (provider && provider.on) {
+        provider.on('media-ready', function () {
+          if (done) return; done = true; clearTimeout(t); resolve(true);
+        });
+      }
+    });
+  }
+
   function startRecording() {
     if (!window.MeetingRecorder) { toast('التسجيل مش محمّل'); return; }
+    if (!(provider && provider.localStream)) {
+      toast('بنجهّز المايك والكاميرا… التسجيل هيبدأ لوحده', 4000);
+      waitForMedia(6000).then(function (ok) {
+        if (!ok) { toast('مقدرناش نبدأ التسجيل: المايك والكاميرا مش جاهزين', 6000); return; }
+        startRecording();
+      });
+      return;
+    }
     recorder = new window.MeetingRecorder();
-    recorder.start({ videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams() }).then(function (info) {
+    recorder.start({ videoElement: pickVideoElement(), videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams() }).then(function (info) {
       recBanner(true, 'جاري التسجيل… (صوت ' + (info.hasAudio ? '✓' : '—') + ' / فيديو ' + (info.hasVideo ? '✓' : '—') + ')');
       var b = $('btnRecord'); if (b) b.classList.add('is-rec');
       if (provider && provider.broadcast) provider.broadcast('recording', { on: true, by: provider.name });
@@ -363,13 +398,110 @@
       var b = $('btnRecord'); if (b) b.classList.remove('is-rec');
       if (provider && provider.broadcast) provider.broadcast('recording', { on: false });
       if (!out || !out.size) { toast('التسجيل طلع فاضي — جرّبي تاني', 6000); return; }
-      var name = 'me-meet-' + (provider && provider.code ? provider.code : 'room') + '-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + (out.mimeType.indexOf('audio') === 0 ? '.webm' : '.webm');
+      var name = 'me-meet-' + (provider && provider.code ? provider.code : 'room') + '-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.webm';
       var a = document.createElement('a');
       a.href = out.url; a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
+      // حفظ دائم على الجهاز (IndexedDB) — بيفضل بعد إعادة تحميل الصفحة
+      if (window.MeetingRecordings) {
+        window.MeetingRecordings.add({ blob: out.blob, name: name, mime: out.mimeType, durationMs: out.durationMs, code: provider && provider.code })
+          .then(function () { renderRecs(); })
+          .catch(function () {});
+      }
       toast('التسجيل اتحفظ: ' + (out.size / 1048576).toFixed(1) + ' ميجا · ' + dur + ' ثانية', 9000);
       diag({ recording: 'saved', size: out.size, durationMs: out.durationMs, mime: out.mimeType });
     }).catch(function (e) { toast('مشكلة في إيقاف التسجيل', 5000); });
+  }
+
+
+  /* تصنيف دقيق: منع الإذن الحقيقي ≠ طلب اتقفل ≠ جهاز مشغول ≠ مش مدعوم */
+  function classifyMediaError(err) {
+    var name = (err && err.name) || '';
+    var raw = (err && err.message) || '';
+    return new Promise(function (resolve) {
+      function withPerm(states) {
+        if (name === 'NotFoundError' || /Requested device not found|DevicesNotFound/i.test(raw)) {
+          return resolve({ kind: 'no-device', msg: 'مفيش مايك أو كاميرا متاحة على الجهاز ده' });
+        }
+        if (name === 'NotReadableError' || /Could not start|TrackStartError|in use/i.test(raw)) {
+          return resolve({ kind: 'busy', msg: 'المايك أو الكاميرا مشغولة بتطبيق تاني — اقفليه وجرّبي' });
+        }
+        if (name === 'OverconstrainedError') {
+          return resolve({ kind: 'unsupported', msg: 'إعدادات الكاميرا مش مدعومة على الجهاز ده' });
+        }
+        if (name === 'NotAllowedError' || /Permission|denied/i.test(raw)) {
+          if (states.mic === 'denied' || states.cam === 'denied') {
+            return resolve({ kind: 'denied', msg: 'المتصفح مانع المايك والكاميرا للموقع ده — افتحي أيقونة القفل جنب العنوان واسمحي بيهم، وبعدين «جرب تاني»' });
+          }
+          return resolve({ kind: 'no-answer', msg: 'المتصفح طلب الإذن ومسجلش موافقة — اضغطي «جرب تاني» ووافقي على «السماح» لما يظهر' });
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return resolve({ kind: 'unsupported', msg: 'المتصفح ده مش بيدعم المايك والكاميرا — افتحي الرابط في كروم أو سفاري' });
+        }
+        resolve({ kind: 'other', msg: 'مش قادرين نشغّل المايك والكاميرا: ' + (raw || 'خطأ غير معروف') });
+      }
+      if (!navigator.permissions || !navigator.permissions.query) {
+        return withPerm({ mic: 'unknown', cam: 'unknown' });
+      }
+      Promise.all([
+        navigator.permissions.query({ name: 'microphone' }).catch(function () { return { state: 'unknown' }; }),
+        navigator.permissions.query({ name: 'camera' }).catch(function () { return { state: 'unknown' }; })
+      ]).then(function (r) { withPerm({ mic: r[0].state, cam: r[1].state }); });
+    });
+  }
+
+
+  /* ---------- قائمة التسجيلات (IndexedDB) ---------- */
+  function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' ميجا' : Math.round(b / 1024) + ' كيلو'; }
+  function fmtDur(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+  function renderRecs() {
+    var list = $('recsList');
+    if (!list || !window.MeetingRecordings) return;
+    window.MeetingRecordings.list().then(function (rows) {
+      if (!rows.length) { list.innerHTML = '<li><small>مفيش تسجيلات محفوظة على الجهاز ده لسه</small></li>'; return; }
+      list.innerHTML = rows.map(function (r) {
+        return '<li data-id="' + r.id + '"><b>' + r.name + '</b>' +
+          '<small>' + fmtSize(r.size) + ' · ' + fmtDur(r.durationMs) + ' · ' + new Date(r.at).toLocaleString('ar-EG') + '</small>' +
+          '<div class="recs__acts"><button data-act="play">تشغيل</button>' +
+          '<button data-act="dl">تنزيل</button>' +
+          '<button data-act="del">حذف</button></div></li>';
+      }).join('');
+    }).catch(function () {
+      list.innerHTML = '<li><small>مش قادرين نقرأ التسجيلات على المتصفح ده</small></li>';
+    });
+  }
+
+  function bindRecs() {
+    var list = $('recsList');
+    if (!list) return;
+    list.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      var li = btn.closest('li');
+      var id = li && li.getAttribute('data-id');
+      if (!id) return;
+      var act = btn.getAttribute('data-act');
+      window.MeetingRecordings.get(id).then(function (row) {
+        if (!row) return;
+        if (act === 'del') {
+          window.MeetingRecordings.remove(id).then(renderRecs);
+          return;
+        }
+        var url = URL.createObjectURL(row.blob);
+        if (act === 'dl') {
+          var a = document.createElement('a'); a.href = url; a.download = row.name;
+          document.body.appendChild(a); a.click(); a.remove();
+          return;
+        }
+        var player = $('recsPlayer'), vid = $('recsVideo'), dl = $('recsDownload');
+        if (player && vid) {
+          vid.src = url; player.hidden = false;
+          if (dl) { dl.href = url; dl.download = row.name; }
+          vid.play().catch(function () {});
+        }
+      });
+    });
   }
 
   /* ---------- join flow ---------- */
@@ -418,14 +550,10 @@
     });
     provider.on('media-ready', function () { hideMediaBanner(); });
     provider.on('media-error', function (e) {
-      var name = e && e.name;
-      var msg = (name === 'NotAllowedError')
-        ? 'المتصفح مانع المايك والكاميرا — اسمحي بيهم من إعدادات الموقع (أيقونة القفل جنب العنوان) وجربي تاني'
-        : (name === 'NotFoundError') ? 'مفيش مايك أو كاميرا على الجهاز ده'
-        : (name === 'NotReadableError') ? 'المايك أو الكاميرا مشغولة بتطبيق تاني'
-        : ('مش قادرين نشغّل المايك والكاميرا: ' + (e && e.message ? e.message : ''));
-      showMediaBanner(msg);
-      diag({ media: 'error', name: name || '', message: e && e.message });
+      classifyMediaError({ name: e && e.name, message: e && e.message }).then(function (info) {
+        showMediaBanner(info.msg);
+        diag({ mediaError: info.kind, name: (e && e.name) || '', message: (e && e.message) || '' });
+      });
     });
     provider.on('noise-failed', function (e) { toast('عزل الضوضاء مش شغال — الصوت شغال طبيعي', 5000); diag({ noise: 'failed', message: e && e.message }); });
     provider.on('error', function (e) { toast(e && e.message ? e.message : 'خطأ في الاتصال', 5000); diag({ error: String(e && e.message || e) }); });
@@ -436,27 +564,15 @@
       renderPeople();
       diag(snapshot());
     }).catch(function (err) {
-      var msg = (err && err.message) ? err.message : 'مقدرناش ندخل الغرفة';
-      var name = err && err.name;
-      if (name === 'NotAllowedError' || /Permission|denied/i.test(msg)) {
-        msg = 'لازم تسمحي بالمايك والكاميرا للصفحة من إعدادات المتصفح، وبعدين جرّبي تاني';
-      } else if (name === 'NotFoundError' || /Requested device not found/i.test(msg)) {
-        msg = 'مفيش مايك أو كاميرا متاحة على الجهاز ده';
-      } else if (name === 'NotReadableError') {
-        msg = 'المايك أو الكاميرا مشغولة بتطبيق تاني — اقفليه وجرّبي';
-      }
-      toast(msg, 8000);
       lobby.hidden = false;
       room.hidden = true;
-      // لو المشكلة إذن مايك/كاميرا: بانر واضح في شاشة الانضمام + زرار جرب تاني
-      var permIssue = (name === 'NotAllowedError' || name === 'NotFoundError' || name === 'NotReadableError');
-      var lb = $('lobbyMedia');
-      if (lb) {
-        lb.textContent = msg;
-        lb.hidden = !permIssue;
-      }
-      if (permIssue) showMediaBanner(msg);
-      diag({ error: String(err && err.message || err) });
+      classifyMediaError(err).then(function (info) {
+        toast(info.msg, 9000);
+        var lb = $('lobbyMedia');
+        if (lb) { lb.textContent = info.msg; lb.hidden = false; }
+        showMediaBanner(info.msg);
+        diag({ mediaError: info.kind, name: (err && err.name) || '', message: (err && err.message) || '' });
+      });
     });
   }
 
@@ -561,6 +677,7 @@
 
     setInterval(renderDiag, 1000);
   refreshPerms();
+  renderRecs();
   setInterval(refreshPerms, 4000);
   setInterval(function () {
       if (!startedAt) return;
@@ -617,7 +734,17 @@
 
   if (roomParam) {
     $('joinCode').value = roomParam;
-    join(roomParam, nameParam || 'ميس منة');
+    // على الموبايل: نداء getUserMedia تلقائي عند التحميل بيفشل على أندرويد (مفيش لمسة مستخدم
+    // والصفحة لسه بتفتح). بنعرض زرار واحد بدل ما الصفحة تبان «واقفة».
+    var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    if (isMobile) {
+      var note = $('lobbyNote');
+      if (note) note.innerHTML = 'كود الغرفة جاهز: <b>' + roomParam + '</b> — دوسي «دخول الغرفة» وهيفتح على طول.';
+      var jb = $('btnJoin');
+      if (jb) { jb.textContent = 'دخول الغرفة'; jb.classList.add('is-primary-cta'); }
+    } else {
+      join(roomParam, nameParam || 'ميس منة');
+    }
   } else if (params.get('auto') === '1') {
     join((params.get('code') || 'TESTROOM'), nameParam || 'Tester');
   }
