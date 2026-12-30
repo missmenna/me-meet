@@ -107,10 +107,23 @@
     var list = $('peopleList');
     if (!list) return;
     var items = ['<li><b>' + (provider ? provider.name : 'أنت') + '</b> <span>المضيف/أنت</span></li>'];
+    var isHost = !!(provider && provider.isHost);
     Object.keys(names).forEach(function (id) {
-      items.push('<li><b>' + names[id] + '</b> <span>' + id.slice(-4) + '</span></li>');
+      var btn = isHost
+        ? '<button class="people__mute" data-peer="' + id + '" type="button">كتم</button>'
+        : '';
+      items.push('<li><b>' + names[id] + '</b> <span>' + id.slice(-4) + '</span>' + btn + '</li>');
     });
     list.innerHTML = items.join('');
+    list.querySelectorAll('.people__mute').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-peer');
+        var muted = b.classList.toggle('is-on');
+        if (provider && provider.setParticipantMuted) provider.setParticipantMuted(id, muted);
+        b.textContent = muted ? 'إلغاء الكتم' : 'كتم';
+        toast(muted ? 'اتكتم ' + (names[id] || 'المشارك') : 'اتفتح مايك ' + (names[id] || 'المشارك'));
+      });
+    });
     var count = 1 + Object.keys(names).length;
     $('peerCount').textContent = count + (count === 1 ? ' مشارك' : ' مشاركين');
   }
@@ -172,6 +185,14 @@
   }
 
   function bindBoard() {
+    var cp = $('btnDiagCopy');
+    if (cp) cp.addEventListener('click', function () {
+      var txt = diagReport();
+      var done = function () { toast('اتنسخ تقرير التشخيص'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, function () { toast(txt, 12000); });
+      } else { toast(txt, 12000); }
+    });
     var b = $('btnBoard');
     if (b) b.addEventListener('click', function () {
       var wrap = $('boardWrap');
@@ -219,6 +240,26 @@
     list.innerHTML = rows.join('');
   }
 
+
+  function diagReport() {
+    var lines = ['ME MEET — تقرير تشخيص', 'الوقت: ' + new Date().toISOString(), 'الرابط: ' + location.href];
+    if (!provider) { lines.push('مش في غرفة'); return lines.join('\n'); }
+    lines.push('الغرفة: ' + (provider.code || '—') + ' | أنت: ' + (provider.isHost ? 'المضيف' : 'مشارك'));
+    lines.push('المايك: ' + (provider.micOn === false ? 'مقفول' : 'شغال'));
+    lines.push('الكاميرا: ' + (provider.camOn === false ? 'مقفولة' : 'شغالة'));
+    var lv = provider.noiseLevel;
+    lines.push('عزل الضوضاء: ' + (lv === 'off' ? 'مقفول' : ['Standard', 'High', 'Maximum'][lv || 0]) +
+      ' | المحرك: ' + ((provider.noise && provider.noise.engineName) || 'مش محمّل'));
+    try { if (provider.noise && provider.noise.stats) { var st = provider.noise.stats(); lines.push('RTF: ' + (st && st.rtf ? Number(st.rtf).toFixed(3) : '—')); } } catch (e) {}
+    var conns = provider.conns || {};
+    lines.push('مشاركين: ' + (provider.peerCount ? provider.peerCount() : Object.keys(conns).length + 1));
+    Object.keys(conns).forEach(function (id) {
+      lines.push('اتصال ' + (names[id] || id) + ': ' + (conns[id] && conns[id].open ? 'مفتوح' : 'لسه'));
+    });
+    lines.push('UA: ' + navigator.userAgent);
+    return lines.join('\n');
+  }
+
   /* ---------- join flow ---------- */
   function join(code, name) {
     if (!code) { toast('اكتب كود الغرفة'); return; }
@@ -244,6 +285,14 @@
     provider.on('peers-changed', function () { renderPeople(); });
     provider.on('chat', function (e) { addChat(e); });
     provider.on('noise-ready', function () { diag({ noise: 'ready' }); });
+    provider.on('host-mute', function (e) {
+      if (e && e.mic) {
+        provider.setMicEnabled(false);
+        micOn = false;
+        var mb = $('btnMic'); if (mb) mb.classList.remove('is-on');
+        toast('المدرّس كتم المايك بتاعك', 6000);
+      }
+    });
     provider.on('noise-failed', function (e) { toast('عزل الضوضاء مش شغال — الصوت شغال طبيعي', 5000); diag({ noise: 'failed', message: e && e.message }); });
     provider.on('error', function (e) { toast(e && e.message ? e.message : 'خطأ في الاتصال', 5000); diag({ error: String(e && e.message || e) }); });
     provider.on('state', function (e) { if (e.state === 'left') { location.reload(); } });
