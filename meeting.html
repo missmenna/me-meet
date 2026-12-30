@@ -10,10 +10,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/css/style.css?v=20261230-5" />
-<link rel="stylesheet" href="assets/css/meeting.css?v=20261230-5" />
-<link rel="stylesheet" href="vendor/meet-whiteboard/meet-whiteboard.css?v=20261230-5" />
-<link rel="stylesheet" href="assets/css/redesign.css?v=20261230-5" />
+<link rel="stylesheet" href="assets/css/style.css?v=20261230-6" />
+<link rel="stylesheet" href="assets/css/meeting.css?v=20261230-6" />
+<link rel="stylesheet" href="vendor/meet-whiteboard/meet-whiteboard.css?v=20261230-6" />
+<link rel="stylesheet" href="assets/css/redesign.css?v=20261230-6" />
 </head>
 <body class="room-body">
 
@@ -102,6 +102,7 @@
         <button class="side__tab is-on" data-tab="chat">الشات</button>
         <button class="side__tab" data-tab="people">المشاركون</button>
         <button class="side__tab" data-tab="diag">تشخيص</button>
+        <button class="side__tab" data-tab="recs">التسجيلات</button>
       </div>
       <div class="side__panel" id="panelChat">
         <div class="chat" id="chatList"></div>
@@ -113,6 +114,14 @@
       <div class="side__panel" id="panelPeople" hidden>
         <ul class="people" id="peopleList"></ul>
       </div>
+      <div class="side__panel" id="panelRecs" hidden>
+        <ul class="recs" id="recsList"></ul>
+        <div class="recs__player" id="recsPlayer" hidden>
+          <video id="recsVideo" controls playsinline></video>
+          <a class="recs__dl" id="recsDownload" download>تنزيل</a>
+        </div>
+      </div>
+
       <div class="side__panel" id="panelDiag" hidden>
         <ul class="diag-list" id="diagList"></ul>
         <button class="chip" id="btnDiagCopy" type="button">نسخ التقرير</button>
@@ -154,12 +163,13 @@
 </svg>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="assets/js/meeting/adapter.js?v=20261230-5"></script>
-<script src="assets/js/meeting/capture.js?v=20261230-5"></script>
-<script src="assets/js/meeting/noise.js?v=20261230-5"></script>
-<script src="assets/js/meeting/p2p-provider.js?v=20261230-5"></script>
-<script src="vendor/meet-whiteboard/meet-whiteboard.js?v=20261230-5"></script>
-<script src="assets/js/meeting/recorder.js?v=20261230-5"></script>
-<script src="assets/js/meeting/room-ui.js?v=20261230-5"></script>
+<script src="assets/js/meeting/adapter.js?v=20261230-6"></script>
+<script src="assets/js/meeting/capture.js?v=20261230-6"></script>
+<script src="assets/js/meeting/noise.js?v=20261230-6"></script>
+<script src="assets/js/meeting/p2p-provider.js?v=20261230-6"></script>
+<script src="vendor/meet-whiteboard/meet-whiteboard.js?v=20261230-6"></script>
+<script src="assets/js/meeting/recordings-store.js?v=20261230-6"></script>
+<script src="assets/js/meeting/recorder.js?v=20261230-6"></script>
+<script src="assets/js/meeting/room-ui.js?v=20261230-6"></script>
 </body>
 </html>
