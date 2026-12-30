@@ -46,6 +46,8 @@
     this.camOn = true;
     this.noiseLevel = 1;
     this.noiseEngine = 'gtcrn';
+    this.role = 'host';
+    this.roles = {};
   }
   P2PProvider.prototype = Object.create(ME.BaseProvider.prototype);
   P2PProvider.prototype.constructor = P2PProvider;
@@ -180,6 +182,7 @@
     options = options || {};
     this.code = cleanCode(options.code) || 'ROOM' + randomId(4).toUpperCase();
     this.name = options.name || this.name;
+    if (options.role) this.role = options.role;
 
     return this._getLocalMedia().then(function () {
       return self._connectSignaling();
@@ -237,7 +240,7 @@
           // (من غيرها الضيف بيبعت ومش بيستقبل شات ولا سبورة ولا كتم)
           self._bindConn(conn);
           self.conns[self.hostId()] = conn;
-          conn.send({ t: 'hello', name: self.name, id: peer.id });
+          conn.send({ t: 'hello', name: self.name, id: peer.id, role: self.role });
           resolve();
         });
         conn.on('error', reject);
@@ -298,6 +301,8 @@
     var self = this;
     if (msg.t === 'hello') {
       this.names[fromId] = msg.name || 'Guest';
+      this.roles[fromId] = msg.role || 'student';
+      this.emit('peer-role', { peerId: fromId, role: this.roles[fromId] });
       if (this.isHost) {
         this._broadcastPeers();
         this._callPeer(fromId);
