@@ -192,6 +192,33 @@
     });
   }
 
+
+  /* ---------- تشخيص حي داخل الغرفة ---------- */
+  function renderDiag() {
+    var list = $('diagList');
+    if (!list) return;
+    var rows = [];
+    function row(k, v) { rows.push('<li><span>' + k + '</span><b>' + v + '</b></li>'); }
+    if (!provider) { list.innerHTML = '<li><span>الحالة</span><b>مش في غرفة</b></li>'; return; }
+    row('المايك', provider.micOn === false ? 'مقفول' : 'شغال');
+    row('الكاميرا', provider.camOn === false ? 'مقفولة' : 'شغالة');
+    var lv = provider.noiseLevel;
+    var lvName = (lv === 'off') ? 'مقفول' : ['Standard', 'High', 'Maximum'][lv || 0];
+    row('عزل الضوضاء', lvName + (provider.noise && provider.noise.engineName ? ' · ' + provider.noise.engineName : ''));
+    var rtf = '—';
+    try { if (provider.noise && provider.noise.stats) { var st = provider.noise.stats(); if (st && st.rtf) rtf = Number(st.rtf).toFixed(3); } } catch (e) {}
+    row('RTF', rtf);
+    var conns = provider.conns || {};
+    var ids = Object.keys(conns);
+    row('اتصال المشاركين', ids.length + ' متصل');
+    ids.forEach(function (id) {
+      var c = conns[id];
+      row('↳ ' + (names[id] || id.slice(-6)), c && c.open ? 'متصل' : 'لسه');
+    });
+    row('مشاركين في الغرفة', String((provider.peerCount ? provider.peerCount() : ids.length + 1)));
+    list.innerHTML = rows.join('');
+  }
+
   /* ---------- join flow ---------- */
   function join(code, name) {
     if (!code) { toast('اكتب كود الغرفة'); return; }
@@ -327,7 +354,8 @@
       });
     });
 
-    setInterval(function () {
+    setInterval(renderDiag, 1000);
+  setInterval(function () {
       if (!startedAt) return;
       var s = Math.floor((Date.now() - startedAt) / 1000);
       $('clock').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
