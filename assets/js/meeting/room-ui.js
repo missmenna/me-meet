@@ -72,6 +72,10 @@
     if (kind === 'screen') {
       tile.classList.add('is-screen');
       tile.querySelector('.tile__name').textContent = 'شاشتك';
+      setTimeout(function () {
+        ensureAnnotCanvas();
+        if (annot.canvas) annot.canvas.style.pointerEvents = annot.on ? 'auto' : 'none';
+      }, 400);
     }
     if (existing) existing.replaceWith(tile); else tiles.prepend(tile);
     diag(snapshot());
@@ -228,6 +232,22 @@
       if (wb) wb.setReadOnly(false);
       toast('الطلاب يقدروا يكتبوا على السبورة');
     });
+    var anb = $('btnAnnot');
+    if (anb) anb.addEventListener('click', function () {
+      if (!annotTile()) { toast('ابدأي مشاركة الشاشة الأول، وبعدين القلم يشتغل'); return; }
+      annot.on = !annot.on;
+      anb.classList.toggle('is-on', annot.on);
+      var c = ensureAnnotCanvas();
+      if (c) c.style.pointerEvents = annot.on ? 'auto' : 'none';
+      var cl = $('btnAnnotClear'); if (cl) cl.hidden = !annot.on;
+      toast(annot.on ? 'القلم شغال — ارسمي فوق الشاشة المشتركة' : 'القلم اتقفل');
+    });
+    var ancl = $('btnAnnotClear');
+    if (ancl) ancl.addEventListener('click', function () {
+      annot.strokes = [];
+      redrawAnnot();
+      if (provider && provider.broadcast) provider.broadcast('annot', { t: 'clear' });
+    });
     var sv = $('btnBoardSave');
     if (sv) sv.addEventListener('click', function () {
       if (!wb) return;
@@ -352,31 +372,139 @@
     return null;
   }
 
-  /* دمج طبقات السبورة: الرسم بيتم على canvas والـoverlay، فبنجمعهم في كانفس واحدة للتسجيل */
+  /* مصدر السبورة للتسجيل: بنرسم محتوى السبورة بنفسها (renderToCanvas) عشان يبان
+     سواء كانت مفتوحة على الشاشة أو مصغّرة كمربع صغير */
   var _boardComp = null;
+  var _screenComp = null;
   function boardComposite() {
     if (_boardComp) return _boardComp.canvas;
-    var wrap = $('boardWrap');
-    if (!wrap || wrap.hidden) return null;
-    var c1 = document.querySelector('#whiteboard .mwb-canvas');
-    var c2 = document.querySelector('#whiteboard .mwb-overlay');
-    if (!c1) return null;
-    var w = c1.width || 1280, h = c1.height || 720;
+    if (!wb || !wb.renderToCanvas) return null;
     var out = document.createElement('canvas');
-    out.width = w; out.height = h;
+    out.width = 1280; out.height = 720;
     var g = out.getContext('2d');
     var timer = setInterval(function () {
       try {
-        g.fillStyle = '#0B0320'; g.fillRect(0, 0, w, h);
-        g.drawImage(c1, 0, 0, w, h);
-        if (c2) g.drawImage(c2, 0, 0, w, h);
+        var c1 = document.querySelector('#whiteboard .mwb-canvas');
+        var c2 = document.querySelector('#whiteboard .mwb-overlay');
+        if (c1 && c1.width > 2) {
+          // نفس اللي المستخدم شايفه على السبورة (شبكة + رسم)
+          g.fillStyle = '#0B0320'; g.fillRect(0, 0, out.width, out.height);
+          g.drawImage(c1, 0, 0, out.width, out.height);
+          if (c2 && c2.width > 2) g.drawImage(c2, 0, 0, out.width, out.height);
+        } else {
+          var c = null;
+          try { c = wb.renderToCanvas(1); } catch (e) {}
+          g.fillStyle = '#F4ECFF'; g.fillRect(0, 0, out.width, out.height);
+          if (c && c.width) {
+            var sc = Math.min(out.width / c.width, out.height / c.height);
+            var w = c.width * sc, h = c.height * sc;
+            g.drawImage(c, (out.width - w) / 2, (out.height - h) / 2, w, h);
+          }
+        }
       } catch (e) {}
-    }, 66);
+    }, 120);
     _boardComp = { canvas: out, stop: function () { clearInterval(timer); } };
     return out;
   }
   function stopBoardComposite() {
     if (_boardComp) { try { _boardComp.stop(); } catch (e) {} _boardComp = null; }
+    if (_screenComp) { try { _screenComp.stop(); } catch (e) {} _screenComp = null; }
+  }
+
+  /* ---------- القلم على الشاشة المشتركة ---------- */
+  var annot = { on: false, strokes: [], canvas: null };
+  function annotTile() {
+    return tiles.querySelector('.tile.is-screen')
+      || tiles.querySelector('.tile[data-peer]:not([data-peer="local"])')
+      || tiles.querySelector('.tile');
+  }
+  function redrawAnnot() {
+    var c = annot.canvas; if (!c) return;
+    var g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    g.lineWidth = Math.max(3, Math.round(c.width / 400));
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#FF3D71';
+    annot.strokes.forEach(function (st) {
+      if (!st.pts.length) return;
+      g.beginPath();
+      st.pts.forEach(function (p, i) {
+        var x = p[0] * c.width, y = p[1] * c.height;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      });
+      g.stroke();
+    });
+  }
+  function ensureAnnotCanvas() {
+    var tile = annotTile();
+    if (!tile) return null;
+    var c = tile.querySelector('canvas.tile__annot');
+    if (!c) {
+      c = document.createElement('canvas');
+      c.className = 'tile__annot';
+      c.style.position = 'absolute'; c.style.inset = '0';
+      c.style.width = '100%'; c.style.height = '100%';
+      c.style.zIndex = '4'; c.style.pointerEvents = 'none'; c.style.touchAction = 'none';
+      tile.appendChild(c);
+      bindAnnotCanvas(c);
+    }
+    var r = tile.getBoundingClientRect();
+    c.width = Math.max(2, Math.round(r.width || 640));
+    c.height = Math.max(2, Math.round(r.height || 360));
+    annot.canvas = c;
+    redrawAnnot();
+    return c;
+  }
+  window.addEventListener('resize', function () {
+    if (annot.canvas) ensureAnnotCanvas();
+  });
+  function bindAnnotCanvas(c) {
+    var drawing = false, idx = -1;
+    function norm(ev) {
+      var r = c.getBoundingClientRect();
+      return [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))];
+    }
+    c.addEventListener('pointerdown', function (ev) {
+      if (!annot.on || !provider || !provider.isHost) return;
+      drawing = true;
+      if (c.setPointerCapture) { try { c.setPointerCapture(ev.pointerId); } catch (e) {} }
+      annot.strokes.push({ pts: [norm(ev)] });
+      idx = annot.strokes.length - 1;
+      if (provider.broadcast) provider.broadcast('annot', { t: 'start', p: annot.strokes[idx].pts[0] });
+      redrawAnnot();
+    });
+    c.addEventListener('pointermove', function (ev) {
+      if (!drawing) return;
+      var pt = norm(ev);
+      if (annot.strokes[idx]) annot.strokes[idx].pts.push(pt);
+      if (provider.broadcast) provider.broadcast('annot', { t: 'pt', p: pt });
+      redrawAnnot();
+    });
+    function end() { drawing = false; }
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+  }
+  function onAnnotMsg(m) {
+    if (!annot.canvas || !annot.canvas.isConnected) ensureAnnotCanvas();
+    if (m.t === 'start') annot.strokes.push({ pts: [m.p] });
+    else if (m.t === 'pt') { var last = annot.strokes[annot.strokes.length - 1]; if (last) last.pts.push(m.p); }
+    else if (m.t === 'clear') annot.strokes = [];
+    redrawAnnot();
+  }
+  /* تركيب الشاشة المشتركة مع طبقة الرسم للتسجيل */
+  function screenComposite(vid) {
+    if (_screenComp) return _screenComp.canvas;
+    var out = document.createElement('canvas');
+    var w = vid.videoWidth || 1280, h = vid.videoHeight || 720;
+    out.width = w; out.height = h;
+    var g = out.getContext('2d');
+    var timer = setInterval(function () {
+      try {
+        g.drawImage(vid, 0, 0, w, h);
+        if (annot.canvas && annot.canvas.width > 1) g.drawImage(annot.canvas, 0, 0, w, h);
+      } catch (e) {}
+    }, 66);
+    _screenComp = { canvas: out, stop: function () { clearInterval(timer); } };
+    return out;
   }
 
   /* مصادر الفيديو للتسجيل: أساسي (شاشة ← سبورة ← كاميرا) + مربعات المشاركين */
@@ -395,10 +523,10 @@
       else if (t.dataset.peer === 'local') localVid = v;
       else remotes.push(v);
     }
-    if (screenVid && screenVid.videoWidth) out.push({ el: screenVid, type: 'main' });
+    if (screenVid && screenVid.videoWidth) out.push({ el: screenComposite(screenVid), type: 'main' });
     else if (wbCanvas) out.push({ el: wbCanvas, type: 'main' });
     else if (localVid) out.push({ el: localVid, type: 'main' });
-    if (screenVid && wbCanvas) out.push({ el: wbCanvas, type: 'pip' });
+    if (screenVid && wbCanvas) out.push({ el: wbCanvas, type: 'pip', scale: 1.6 });
     remotes.forEach(function (v) { if (v.videoWidth) out.push({ el: v, type: 'pip' }); });
     if (out.length && out[0].el !== localVid && localVid) out.push({ el: localVid, type: 'pip' });
     return out;
@@ -586,6 +714,7 @@
     provider.on('peer-left', function (e) { delete names[e.peerId]; removeRemote(e.peerId); renderPeople(); });
     provider.on('peers-changed', function () { renderPeople(); });
     provider.on('chat', function (e) { addChat(e); });
+    provider.on('annot', onAnnotMsg);
     provider.on('noise-ready', function () { diag({ noise: 'ready' }); });
     provider.on('recording', function (e) {
       if (!e) return;
