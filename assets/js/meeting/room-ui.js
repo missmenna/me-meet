@@ -123,6 +123,71 @@
     list.scrollTop = list.scrollHeight;
   }
 
+  /* ---------- whiteboard (وحدة مستقلة: MeetWhiteboard) ---------- */
+  var wb = null, wbRoom = null;
+
+  function boardAllowed() { return true; }
+
+  function openBoard() {
+    var wrap = $('boardWrap');
+    if (!wrap || !window.MeetWhiteboard) { toast('ملف السبورة مش محمّل'); return; }
+    wrap.hidden = false;
+    if (wb) return;
+    var user = { id: (provider && provider.selfId) || ('me-' + Math.random().toString(36).slice(2, 8)), name: (provider && provider.name) || 'Host', color: '#A64DFF' };
+    wbRoom = (provider && provider.code) || wbRoom || 'room';
+    try {
+      wb = window.MeetWhiteboard.create({
+        container: '#whiteboard',
+        room: wbRoom,
+        user: user,
+        readOnly: !boardAllowed(),
+        persist: true,
+        theme: (document.documentElement.dataset.theme === 'dark') ? 'dark' : 'light',
+        transport: window.MeetWhiteboard.transports.bridge({
+          send: function (msg) { if (provider && provider.broadcast) provider.broadcast('whiteboard', msg); },
+          subscribe: function (cb) {
+            if (!provider || !provider.on) return function () {};
+            provider.on('whiteboard', cb);
+            return function () { if (provider.off) provider.off('whiteboard', cb); };
+          }
+        })
+      });
+      if (window.__meet) window.__meet.wb = wb;
+      diag({ whiteboard: 'open' });
+    } catch (e) {
+      toast('السبورة مش قادرة تفتح: ' + (e && e.message ? e.message : e));
+      diag({ whiteboard: 'error', message: String(e && e.message || e) });
+    }
+  }
+
+  function closeBoard() {
+    var wrap = $('boardWrap');
+    if (wb) { try { wb.destroy(); } catch (e) {} wb = null; }
+    if (wrap) wrap.hidden = true;
+    diag({ whiteboard: 'closed' });
+  }
+
+  function bindBoard() {
+    var b = $('btnBoard');
+    if (b) b.addEventListener('click', function () {
+      var wrap = $('boardWrap');
+      if (wrap && !wrap.hidden) closeBoard(); else openBoard();
+    });
+    var c = $('btnBoardClose');
+    if (c) c.addEventListener('click', closeBoard);
+    var a = $('btnBoardAllow');
+    if (a) a.addEventListener('click', function () {
+      if (!wb) return;
+      wb.setReadOnly(false);
+      toast('الطلاب يقدروا يكتبوا على السبورة');
+    });
+    var sv = $('btnBoardSave');
+    if (sv) sv.addEventListener('click', function () {
+      if (!wb) return;
+      try { wb.exportPNG(); } catch (e) { toast('الحفظ مش متاح'); }
+    });
+  }
+
   /* ---------- join flow ---------- */
   function join(code, name) {
     if (!code) { toast('اكتب كود الغرفة'); return; }
@@ -136,6 +201,7 @@
     diag({ joining: true, code: code });
 
     provider = window.ME_MEET.createMeetingProvider(window.ME_MEET.engine, { name: name });
+    window.__meet = { provider: provider, wb: null };
 
     provider.on('local-stream', function (e) { upsertLocal(e.stream, e.kind); });
     provider.on('remote-stream', function (e) {
@@ -146,6 +212,8 @@
     provider.on('peer-left', function (e) { delete names[e.peerId]; removeRemote(e.peerId); renderPeople(); });
     provider.on('peers-changed', function () { renderPeople(); });
     provider.on('chat', function (e) { addChat(e); });
+    provider.on('noise-ready', function () { diag({ noise: 'ready' }); });
+    provider.on('noise-failed', function (e) { toast('عزل الضوضاء مش شغال — الصوت شغال طبيعي', 5000); diag({ noise: 'failed', message: e && e.message }); });
     provider.on('error', function (e) { toast(e && e.message ? e.message : 'خطأ في الاتصال', 5000); diag({ error: String(e && e.message || e) }); });
     provider.on('state', function (e) { if (e.state === 'left') { location.reload(); } });
 
@@ -163,6 +231,7 @@
 
   /* ---------- controls ---------- */
   function bindControls() {
+    bindBoard();
     $('btnCreate').addEventListener('click', function () {
       var name = $('joinName').value.trim() || 'ميس منة';
       var code = '';
@@ -207,6 +276,15 @@
           btn.classList.remove('is-on');
         });
       }
+    });
+
+    var nl = $('noiseLevel');
+    if (nl) nl.addEventListener('change', function () {
+      if (!provider || !provider.setNoiseLevel) return;
+      var v = this.value;
+      var lvl = (v === 'off') ? 'off' : parseInt(v, 10);
+      provider.setNoiseLevel(lvl);
+      toast(lvl === 'off' ? 'عزل الضوضاء مقفول' : 'مستوى العزل: ' + ['Standard', 'High', 'Maximum'][lvl]);
     });
 
     $('btnChat').addEventListener('click', function () {
