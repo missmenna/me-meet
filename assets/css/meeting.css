@@ -285,3 +285,19 @@
   color: #E7D9FF; border-radius: 8px; font: inherit; font-size: 11px;
   padding: 4px 8px; cursor: pointer;
 }
+
+.recs { list-style: none; margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+.recs li { border: 1px solid rgba(216,180,254,.18); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+.recs li b { display: block; font-size: 12px; color: #fff; word-break: break-all; }
+.recs li small { color: rgba(216,180,254,.75); }
+.recs__acts { display: flex; gap: 6px; margin-top: 6px; }
+.recs__acts button, .recs__dl {
+  font: inherit; font-size: 11px; padding: 5px 9px; border-radius: 8px; cursor: pointer;
+  background: rgba(216,180,254,.12); color: #E7D9FF; border: 1px solid rgba(216,180,254,.24); text-decoration: none;
+}
+.recs__player { border-top: 1px solid rgba(216,180,254,.16); padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.recs__player[hidden] { display: none; }
+.recs__player video { width: 100%; border-radius: 10px; background: #000; }
+[data-theme="light"] .recs li { border-color: #E7E2F0; }
+[data-theme="light"] .recs li b { color: #171021; }
+[data-theme="light"] .recs li small { color: #6B6480; }
