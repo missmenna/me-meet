@@ -45,17 +45,27 @@
     var Ctx = global.AudioContext || global.webkitAudioContext;
     var ctx = new Ctx();
     this._ctx = ctx;
+    // المتصفح ممكن يبدأ السياق موقوف؛ من غير ده الملف بيطلع صامت من غير أي خطأ
+    try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
     var dest = ctx.createMediaStreamDestination();
+    var analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+    var master = ctx.createGain(); master.gain.value = 1;
+    master.connect(dest); master.connect(analyser);
     var connected = 0;
+    var nodes = [];
 
-    (opts.audioStreams || []).forEach(function (stream) {
-      if (!stream || !stream.getAudioTracks || !stream.getAudioTracks().length) return;
-      try {
-        var src = ctx.createMediaStreamSource(stream);
-        src.connect(dest);
-        connected++;
-      } catch (e) {}
-    });
+    function connectAll(list) {
+      list.forEach(function (stream) {
+        if (!stream || !stream.getAudioTracks || !stream.getAudioTracks().length) return;
+        try {
+          var src = ctx.createMediaStreamSource(stream);
+          src.connect(master);
+          nodes.push(src);
+          connected++;
+        } catch (e) {}
+      });
+    }
+    connectAll(opts.audioStreams || []);
 
     var tracks = [];
     if (connected) {
@@ -125,7 +135,30 @@
     this._startedAt = Date.now();
     rec.start(1000);
     this.state = 'recording';
-    return Promise.resolve({ mimeType: rec.mimeType || mime, hasAudio: connected > 0, hasVideo: !!opts.videoTrack });
+    var self2 = this;
+    // فحص فعلي للصوت بعد ثانية: لو المسار المعالج صامت، نرجع للمايك الخام
+    var check = new Promise(function (resolve) {
+      setTimeout(function () {
+        var peak = 0;
+        try {
+          var buf = new Float32Array(analyser.fftSize);
+          analyser.getFloatTimeDomainData(buf);
+          for (var i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i]));
+        } catch (e) {}
+        var fb = opts.audioFallbackStream;
+        if (peak < 0.0005 && fb && fb.getAudioTracks && fb.getAudioTracks().length && self2.state === 'recording') {
+          try {
+            var s2 = ctx.createMediaStreamSource(fb);
+            s2.connect(master);
+            self2._audioFallback = true;
+          } catch (e) {}
+        }
+        resolve({ peak: peak, fallback: !!self2._audioFallback });
+      }, 1200);
+    });
+    return check.then(function (r) {
+      return { mimeType: rec.mimeType || mime, hasAudio: connected > 0, hasVideo: !!opts.videoTrack, audioPeak: r.peak, audioFallback: r.fallback };
+    });
   };
 
   MeetingRecorder.prototype.stop = function () {
