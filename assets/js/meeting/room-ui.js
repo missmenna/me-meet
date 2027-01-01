@@ -715,6 +715,22 @@
     provider.on('peers-changed', function () { renderPeople(); });
     provider.on('chat', function (e) { addChat(e); });
     provider.on('annot', onAnnotMsg);
+    provider.on('local-stream', function (e) {
+      if (e && e.kind === 'camera') { sharing = false; showStopShare(false); }
+      if (e && e.kind === 'screen') { sharing = true; showStopShare(true); }
+    });
+    provider.on('screen', function (e) {
+      if (!e) return;
+      var tile = tiles.querySelector('[data-peer="' + e.id + '"]');
+      if (!tile) return;
+      if (e.on) {
+        tile.classList.add('is-screen');
+        var nm = tile.querySelector('.tile__name');
+        if (nm) nm.textContent = (e.name || 'مشارك') + ' — شاشته';
+      } else {
+        tile.classList.remove('is-screen');
+      }
+    });
     provider.on('noise-ready', function () { diag({ noise: 'ready' }); });
     provider.on('recording', function (e) {
       if (!e) return;
@@ -764,6 +780,63 @@
   }
 
   /* ---------- controls ---------- */
+  /* ---------- الهوية والجلسة ---------- */
+  function saveIdentity(name) {
+    try {
+      if (name) localStorage.setItem('mm.name', String(name).trim());
+      if (myRole) localStorage.setItem('mm.role', myRole);
+    } catch (e) {}
+  }
+  function rememberRoom(code) {
+    if (!code) return;
+    try { localStorage.setItem('mm.lastRoom', code); localStorage.setItem('mm.lastAt', String(Date.now())); } catch (e) {}
+    try {
+      var u = new URL(location.href);
+      if (u.searchParams.get('room') !== code) {
+        u.searchParams.set('room', code);
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
+  }
+  function lastRoom() {
+    var code = '', at = 0;
+    try { code = localStorage.getItem('mm.lastRoom') || ''; at = parseInt(localStorage.getItem('mm.lastAt') || '0', 10); } catch (e) {}
+    if (!code) return '';
+    if (at && (Date.now() - at) > 12 * 3600 * 1000) return '';
+    return code;
+  }
+
+  /* زر ثابت لإيقاف مشاركة الشاشة — شغال حتى لو السبورة مفتوحة فوق الشاشة */
+  var stopShareBtn = null;
+  function ensureStopShareButton() {
+    if (stopShareBtn) return stopShareBtn;
+    var bar = document.querySelector('.room__bar');
+    if (!bar) return null;
+    stopShareBtn = document.createElement('button');
+    stopShareBtn.type = 'button';
+    stopShareBtn.id = 'btnStopShare';
+    stopShareBtn.className = 'chip';
+    stopShareBtn.textContent = 'إيقاف مشاركة الشاشة';
+    stopShareBtn.hidden = true;
+    stopShareBtn.style.cssText = 'background:#801FE8;color:#fff;border-color:transparent;font-weight:700';
+    stopShareBtn.addEventListener('click', function () {
+      if (!provider || !provider.stopScreenShare) return;
+      provider.stopScreenShare().then(function () {
+        sharing = false;
+        var sb = $('btnShare'); if (sb) sb.classList.remove('is-on');
+        if (provider.broadcast) provider.broadcast('screen', { on: false, id: provider.selfId });
+        stopShareBtn.hidden = true;
+        toast('مشاركة الشاشة وقفت — إنتي لسه في الاجتماع');
+      }).catch(function () { toast('مش قادر أوقف المشاركة — جرّبي زرار الشاشة'); });
+    });
+    bar.appendChild(stopShareBtn);
+    return stopShareBtn;
+  }
+  function showStopShare(on) {
+    var b = ensureStopShareButton();
+    if (b) b.hidden = !on;
+  }
+
   function bindControls() {
     bindBoard();
     $('btnCreate').addEventListener('click', function () {
@@ -772,12 +845,18 @@
       var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       for (var i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
       $('joinCode').value = code;
+      saveIdentity(name);
+      rememberRoom(code);
       join(code, name);
     });
 
     $('btnJoin').addEventListener('click', function () {
-      var name = $('joinName').value.trim() || 'ميس منة';
-      join($('joinCode').value.trim(), name);
+      var name = $('joinName').value.trim() || localStorage.getItem('mm.name') || 'ميس منة';
+      var code = $('joinCode').value.trim();
+      if (!code) { toast('اكتبي كود الغرفة الأول'); return; }
+      saveIdentity(name);
+      rememberRoom(code);
+      join(code, name);
     });
 
     $('btnMic').addEventListener('click', function () {
@@ -801,6 +880,9 @@
         provider.startScreenShare().then(function () {
           sharing = true;
           btn.classList.add('is-on');
+          showStopShare(true);
+          if (provider.broadcast) provider.broadcast('screen', { on: true, id: provider.selfId, name: provider.name });
+          toast('مشاركة الشاشة بدأت — الإيقاف من نفس الزرار');
         }).catch(function (err) {
           if (err && err.name !== 'NotAllowedError') toast(err.message || 'مشاركة الشاشة فشلت');
         });
@@ -808,6 +890,9 @@
         provider.stopScreenShare().then(function () {
           sharing = false;
           btn.classList.remove('is-on');
+          showStopShare(false);
+          if (provider.broadcast) provider.broadcast('screen', { on: false, id: provider.selfId });
+          toast('مشاركة الشاشة وقفت — إنتي لسه في الاجتماع');
         });
       }
     });
@@ -915,6 +1000,28 @@
     if (nm) nm.addEventListener('change', function () { localStorage.setItem('mm.name', nm.value.trim()); });
   })();
 
+  (function resumeBanner() {
+    var code = lastRoom();
+    if (!code) return;
+    var actions = document.querySelector('.lobby__actions');
+    if (!actions) return;
+    if (params.get('room')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn--primary';
+    b.id = 'btnResume';
+    b.textContent = 'الرجوع لآخر اجتماع (' + code + ')';
+    actions.insertBefore(b, actions.firstChild);
+    var cr = $('btnCreate');
+    if (cr) { cr.classList.remove('btn--primary'); cr.classList.add('btn--outline'); }
+    b.addEventListener('click', function () {
+      var nm = ($('joinName').value || '').trim() || localStorage.getItem('mm.name') || 'ميس منة';
+      saveIdentity(nm);
+      rememberRoom(code);
+      join(code, nm);
+    });
+  })();
+
   var roomParam = (params.get('room') || '').trim();
   var nameParam = (params.get('name') || '').trim();
   if (nameParam) $('joinName').value = nameParam;
@@ -930,11 +1037,27 @@
       var jb = $('btnJoin');
       if (jb) { jb.textContent = 'دخول الغرفة'; jb.classList.add('is-primary-cta'); }
     } else {
-      join(roomParam, nameParam || 'ميس منة');
+      join(roomParam, nameParam || localStorage.getItem('mm.name') || 'ميس منة');
     }
   } else if (params.get('auto') === '1') {
     join((params.get('code') || 'TESTROOM'), nameParam || 'Tester');
   }
+
+  /* لو الصفحة اتقفلت أو اتعمل reload والتسجيل شغال: نحفظ اللي اتسجل بدل ما يضيع */
+  window.addEventListener('pagehide', function () {
+    if (recorder && recorder.state === 'recording') {
+      try {
+        stopRecording();
+      } catch (e) {}
+    }
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (recorder && recorder.state === 'recording') {
+      e.preventDefault();
+      e.returnValue = 'التسجيل شغال — لو قفلتي الصفحة الجزء اللي اتسجل هيضيع.';
+      return e.returnValue;
+    }
+  });
 
   window.__meSnapshot = snapshot;
 })();
