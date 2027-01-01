@@ -561,6 +561,16 @@
       return;
     }
     recorder = new window.MeetingRecorder();
+    var draftId = 'draft-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    var draftTimer = setInterval(function () {
+      if (!recorder || recorder.state !== 'recording') return;
+      var snap = recorder.snapshot ? recorder.snapshot() : null;
+      if (!snap || !snap.blob || !snap.blob.size) return;
+      if (window.MeetingRecordings && window.MeetingRecordings.saveDraft) {
+        window.MeetingRecordings.saveDraft(draftId, { blob: snap.blob, mime: snap.mime, durationMs: snap.durationMs, code: provider && provider.code, name: 'تسجيل غير مكتمل — ' + new Date().toLocaleTimeString('ar-EG') });
+      }
+    }, 3000);
+    window.__mmDraft = { id: draftId, timer: draftTimer };
     recorder.start({ sources: collectVideoSources(), videoElement: pickVideoElement(), videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams(), audioFallbackStream: (provider && provider.rawStream) || null }).then(function (info) {
       recStatusText = 'جاري التسجيل… (صوت ' + (info.hasAudio ? '✓' : '—') + ' / فيديو ' + (info.hasVideo ? '✓' : '—') + ')';
       recBanner(true, recStatusText);
@@ -578,6 +588,11 @@
     if (!recorder || recorder.state !== 'recording') return;
     var dur = Math.round((Date.now() - recorder._startedAt) / 1000);
     recorder.stop().then(function (out) {
+      if (window.__mmDraft) {
+        clearInterval(window.__mmDraft.timer);
+        if (window.MeetingRecordings && window.MeetingRecordings.removeDraft) window.MeetingRecordings.removeDraft(window.__mmDraft.id);
+        window.__mmDraft = null;
+      }
       stopBoardComposite();
       recBanner(false);
       recStatusText = '';
@@ -712,7 +727,7 @@
       renderPeople();
     });
     provider.on('peer-left', function (e) { delete names[e.peerId]; removeRemote(e.peerId); renderPeople(); });
-    provider.on('peers-changed', function () { renderPeople(); });
+    provider.on('peers-changed', function () { renderPeople(); if (sharing) setTimeout(broadcastScreenState, 600); });
     provider.on('chat', function (e) { addChat(e); });
     provider.on('annot', onAnnotMsg);
     provider.on('local-stream', function (e) {
@@ -721,7 +736,8 @@
     });
     provider.on('screen', function (e) {
       if (!e) return;
-      var tile = tiles.querySelector('[data-peer="' + e.id + '"]');
+      var tile = e.id ? tiles.querySelector('[data-peer="' + e.id + '"]') : null;
+      if (!tile) tile = tiles.querySelector('.tile[data-peer]:not([data-peer="local"])');
       if (!tile) return;
       if (e.on) {
         tile.classList.add('is-screen');
@@ -824,7 +840,7 @@
       provider.stopScreenShare().then(function () {
         sharing = false;
         var sb = $('btnShare'); if (sb) sb.classList.remove('is-on');
-        if (provider.broadcast) provider.broadcast('screen', { on: false, id: provider.selfId });
+        broadcastScreenState();
         stopShareBtn.hidden = true;
         toast('مشاركة الشاشة وقفت — إنتي لسه في الاجتماع');
       }).catch(function () { toast('مش قادر أوقف المشاركة — جرّبي زرار الشاشة'); });
@@ -837,6 +853,11 @@
     if (b) b.hidden = !on;
   }
 
+  function broadcastScreenState() {
+    if (!provider || !provider.broadcast) return;
+    var id = provider.selfId || (provider.peer && provider.peer.id) || '';
+    provider.broadcast('screen', { on: !!sharing, id: id, name: provider.name });
+  }
   function bindControls() {
     bindBoard();
     $('btnCreate').addEventListener('click', function () {
@@ -881,7 +902,8 @@
           sharing = true;
           btn.classList.add('is-on');
           showStopShare(true);
-          if (provider.broadcast) provider.broadcast('screen', { on: true, id: provider.selfId, name: provider.name });
+          broadcastScreenState();
+          setTimeout(broadcastScreenState, 2000);
           toast('مشاركة الشاشة بدأت — الإيقاف من نفس الزرار');
         }).catch(function (err) {
           if (err && err.name !== 'NotAllowedError') toast(err.message || 'مشاركة الشاشة فشلت');
@@ -891,7 +913,7 @@
           sharing = false;
           btn.classList.remove('is-on');
           showStopShare(false);
-          if (provider.broadcast) provider.broadcast('screen', { on: false, id: provider.selfId });
+          broadcastScreenState();
           toast('مشاركة الشاشة وقفت — إنتي لسه في الاجتماع');
         });
       }
@@ -1051,11 +1073,13 @@
       } catch (e) {}
     }
   });
-  window.addEventListener('beforeunload', function (e) {
-    if (recorder && recorder.state === 'recording') {
-      e.preventDefault();
-      e.returnValue = 'التسجيل شغال — لو قفلتي الصفحة الجزء اللي اتسجل هيضيع.';
-      return e.returnValue;
+  /* مفيش حجب للتحديث: بنحفظ مسودة كل ٣ ثواني، فلو الصفحة اتقفلت الجزء المسجل بيتسترجع */
+  window.addEventListener('beforeunload', function () {
+    if (recorder && recorder.state === 'recording' && window.__mmDraft) {
+      var snap = recorder.snapshot ? recorder.snapshot() : null;
+      if (snap && snap.blob && snap.blob.size && window.MeetingRecordings && window.MeetingRecordings.saveDraft) {
+        window.MeetingRecordings.saveDraft(window.__mmDraft.id, { blob: snap.blob, mime: snap.mime, durationMs: snap.durationMs, code: provider && provider.code, name: 'تسجيل غير مكتمل — ' + new Date().toLocaleTimeString('ar-EG') });
+      }
     }
   });
 

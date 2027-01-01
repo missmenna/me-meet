@@ -453,7 +453,22 @@
         try { if (track) pc.addTrack(track, this._outboundStream()); } catch (e) {}
         return Promise.resolve();
       }
-      return sender.replaceTrack(track || null).catch(function () {});
+      return sender.replaceTrack(track || null).then(function () {
+        // مشاركة الشاشة محتاجة دقة وتفاصيل، مش زي الكاميرا
+        try {
+          if (track && track.contentHint !== undefined) track.contentHint = 'detail';
+          var params = sender.getParameters ? sender.getParameters() : null;
+          if (params && params.encodings && params.encodings.length) {
+            params.degradationPreference = 'maintain-resolution';
+            params.encodings.forEach(function (enc) {
+              enc.scaleResolutionDownBy = 1;
+              enc.maxBitrate = 2500000;
+              enc.maxFramerate = 15;
+            });
+            sender.setParameters(params).catch(function () {});
+          }
+        } catch (e) {}
+      }).catch(function () {});
     }, this);
     return Promise.all(jobs);
   };
