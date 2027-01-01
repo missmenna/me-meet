@@ -357,6 +357,7 @@
     var id = call.peer;
     this.calls[id] = call;
     call.on('stream', function (stream) {
+      if (self.screenStream) self._tuneScreenSenders();
       self.remoteStreams[id] = stream;
       self.emit('remote-stream', { peerId: id, name: self.names[id] || 'Guest', stream: stream });
       self.emit('peers-changed', { count: self.peerCount() });
@@ -444,6 +445,36 @@
     });
   };
 
+  /* ضبط جودة مشاركة الشاشة على كل المرسلين: دقة كاملة + بِتْريت أعلى */
+  P2PProvider.prototype._tuneScreenSenders = function () {
+    var self = this;
+    var tries = 0;
+    function run() {
+      tries++;
+      Object.keys(self.calls).forEach(function (id) {
+        var pc = self.calls[id] && self.calls[id].peerConnection;
+        if (!pc) return;
+        pc.getSenders().forEach(function (sender) {
+          if (!sender.track || sender.track.kind !== 'video') return;
+          try { if (sender.track.contentHint !== undefined) sender.track.contentHint = 'detail'; } catch (e) {}
+          try {
+            var pr = sender.getParameters() || {};
+            pr.degradationPreference = 'maintain-resolution';
+            pr.encodings = (pr.encodings && pr.encodings.length) ? pr.encodings : [{ active: true }];
+            pr.encodings.forEach(function (enc) {
+              enc.scaleResolutionDownBy = 1;
+              enc.maxBitrate = 4000000;
+              enc.maxFramerate = 20;
+            });
+            sender.setParameters(pr).catch(function () {});
+          } catch (e) {}
+        });
+      });
+      if (tries < 5) setTimeout(run, 700);
+    }
+    run();
+  };
+
   P2PProvider.prototype._replaceVideoTrack = function (track) {
     var jobs = Object.keys(this.calls).map(function (id) {
       var pc = this.calls[id].peerConnection;
@@ -453,22 +484,7 @@
         try { if (track) pc.addTrack(track, this._outboundStream()); } catch (e) {}
         return Promise.resolve();
       }
-      return sender.replaceTrack(track || null).then(function () {
-        // مشاركة الشاشة محتاجة دقة وتفاصيل، مش زي الكاميرا
-        try {
-          if (track && track.contentHint !== undefined) track.contentHint = 'detail';
-          var params = sender.getParameters ? sender.getParameters() : null;
-          if (params && params.encodings && params.encodings.length) {
-            params.degradationPreference = 'maintain-resolution';
-            params.encodings.forEach(function (enc) {
-              enc.scaleResolutionDownBy = 1;
-              enc.maxBitrate = 2500000;
-              enc.maxFramerate = 15;
-            });
-            sender.setParameters(params).catch(function () {});
-          }
-        } catch (e) {}
-      }).catch(function () {});
+      return sender.replaceTrack(track || null).catch(function () {});
     }, this);
     return Promise.all(jobs);
   };

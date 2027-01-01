@@ -662,8 +662,10 @@
     window.MeetingRecordings.list().then(function (rows) {
       if (!rows.length) { list.innerHTML = '<li><small>مفيش تسجيلات محفوظة على الجهاز ده لسه</small></li>'; return; }
       list.innerHTML = rows.map(function (r) {
-        return '<li data-id="' + r.id + '"><b>' + r.name + '</b>' +
-          '<small>' + fmtSize(r.size) + ' · ' + fmtDur(r.durationMs) + ' · ' + new Date(r.at).toLocaleString('ar-EG') + '</small>' +
+        var badge = r.draft ? '<span class="recs__badge" style="background:#FFB020;color:#241000;border-radius:8px;padding:1px 7px;font-size:11px;margin-inline-start:6px">جزئي</span>' : '';
+        var note = r.draft ? '<small style="color:#FFB020">ده جزء من تسجيل اتقطع (تحديث أو إغلاق الصفحة) — المدة المتاحة ' + fmtDur(r.durationMs) + ' بس</small>' : '';
+        return '<li data-id="' + r.id + '"><b>' + r.name + '</b>' + badge +
+          '<small>' + fmtSize(r.size) + ' · ' + fmtDur(r.durationMs) + ' · ' + new Date(r.at).toLocaleString('ar-EG') + '</small>' + note +
           '<div class="recs__acts"><button data-act="play">تشغيل</button>' +
           '<button data-act="dl">تنزيل</button>' +
           '<button data-act="del">حذف</button></div></li>';
@@ -689,13 +691,24 @@
           window.MeetingRecordings.remove(id).then(renderRecs);
           return;
         }
+        if (!row.blob || !row.blob.size) { toast('الملف مش موجود في التخزين — جرّبي تعملي تسجيل جديد', 6000); return; }
         var url = URL.createObjectURL(row.blob);
         if (act === 'dl') {
-          var a = document.createElement('a'); a.href = url; a.download = row.name;
-          document.body.appendChild(a); a.click(); a.remove();
+          var sizeMb = (row.blob.size / 1048576).toFixed(1);
+          var durSec = Math.round((row.durationMs || 0) / 1000);
+          try {
+            var a = document.createElement('a'); a.href = url; a.download = row.name;
+            document.body.appendChild(a); a.click(); a.remove();
+            toast('بدأ تنزيل «' + row.name + '» — ' + sizeMb + ' ميجا · ' + durSec + ' ثانية', 8000);
+            diag({ download: row.name, size: row.blob.size, durationMs: row.durationMs });
+          } catch (e) {
+            toast('التنزيل فشل: ' + (e && e.message ? e.message : e), 8000);
+          }
+          setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
           return;
         }
         var player = $('recsPlayer'), vid = $('recsVideo'), dl = $('recsDownload');
+        if (row.draft) toast('ده جزء من تسجيل غير مكتمل — المدة المتاحة ' + fmtDur(row.durationMs) + ' فقط', 8000);
         if (player && vid) {
           vid.src = url; player.hidden = false;
           if (dl) { dl.href = url; dl.download = row.name; }
@@ -966,6 +979,11 @@
         var which = tab.dataset.tab;
         $('panelChat').hidden = which !== 'chat';
         $('panelPeople').hidden = which !== 'people';
+        var pr = $('panelRecs'); if (pr) pr.hidden = which !== 'recs';
+        var pd = $('panelDiag'); if (pd) pd.hidden = which !== 'diag';
+        var sideEl = $('side'); if (sideEl && sideEl.classList.contains('is-closed')) sideEl.classList.remove('is-closed');
+        if (which === 'recs' && typeof renderRecs === 'function') renderRecs();
+        if (which === 'diag') diag(snapshot());
       });
     });
 
