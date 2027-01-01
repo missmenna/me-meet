@@ -165,6 +165,13 @@
     });
   };
 
+  /* اللقطات المسجلة لحد دلوقتي (لحفظ مسودة قبل انتهاء التسجيل) */
+  MeetingRecorder.prototype.snapshot = function () {
+    if (!this._chunks || !this._chunks.length) return null;
+    var mime = (this._rec && this._rec.mimeType) || 'video/webm';
+    return { blob: new Blob(this._chunks.slice(), { type: mime }), mime: mime, durationMs: Date.now() - (this._startedAt || Date.now()) };
+  };
+
   MeetingRecorder.prototype.stop = function () {
     var self = this;
     if (this.state !== 'recording') return Promise.resolve(null);

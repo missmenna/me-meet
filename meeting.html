@@ -10,10 +10,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/css/style.css?v=20261230-9" />
-<link rel="stylesheet" href="assets/css/meeting.css?v=20261230-9" />
-<link rel="stylesheet" href="vendor/meet-whiteboard/meet-whiteboard.css?v=20261230-9" />
-<link rel="stylesheet" href="assets/css/redesign.css?v=20261230-9" />
+<link rel="stylesheet" href="assets/css/style.css?v=20270101-10" />
+<link rel="stylesheet" href="assets/css/meeting.css?v=20270101-10" />
+<link rel="stylesheet" href="vendor/meet-whiteboard/meet-whiteboard.css?v=20270101-10" />
+<link rel="stylesheet" href="assets/css/redesign.css?v=20270101-10" />
+<script src="assets/js/auth.js?v=20270101-10"></script>
+<script>
+(function () {
+  var s = window.MMAuth && MMAuth.current();
+  if (!s) { location.replace('login.html?next=meeting.html'); return; }
+  window.__mmUser = s;
+  document.addEventListener('DOMContentLoaded', function () {
+    var n = document.getElementById('joinName');
+    if (n && !n.value) n.value = s.name;
+    var bar = document.querySelector('.room__bar');
+    if (bar) {
+      var lo = document.createElement('button');
+      lo.type = 'button'; lo.className = 'chip'; lo.id = 'btnLogoutRoom'; lo.textContent = 'خروج من الحساب';
+      lo.style.cssText = 'background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(216,180,254,.35)';
+      lo.addEventListener('click', function () { MMAuth.logout(); location.replace('login.html'); });
+      bar.appendChild(lo);
+    }
+  });
+})();
+</script>
 </head>
 <body class="room-body">
 
@@ -165,13 +185,13 @@
 </svg>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="assets/js/meeting/adapter.js?v=20261230-9"></script>
-<script src="assets/js/meeting/capture.js?v=20261230-9"></script>
-<script src="assets/js/meeting/noise.js?v=20261230-9"></script>
-<script src="assets/js/meeting/p2p-provider.js?v=20261230-9"></script>
-<script src="vendor/meet-whiteboard/meet-whiteboard.js?v=20261230-9"></script>
-<script src="assets/js/meeting/recordings-store.js?v=20261230-9"></script>
-<script src="assets/js/meeting/recorder.js?v=20261230-9"></script>
-<script src="assets/js/meeting/room-ui.js?v=20261230-9"></script>
+<script src="assets/js/meeting/adapter.js?v=20270101-10"></script>
+<script src="assets/js/meeting/capture.js?v=20270101-10"></script>
+<script src="assets/js/meeting/noise.js?v=20270101-10"></script>
+<script src="assets/js/meeting/p2p-provider.js?v=20270101-10"></script>
+<script src="vendor/meet-whiteboard/meet-whiteboard.js?v=20270101-10"></script>
+<script src="assets/js/meeting/recordings-store.js?v=20270101-10"></script>
+<script src="assets/js/meeting/recorder.js?v=20270101-10"></script>
+<script src="assets/js/meeting/room-ui.js?v=20270101-10"></script>
 </body>
 </html>

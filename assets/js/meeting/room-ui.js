@@ -561,6 +561,16 @@
       return;
     }
     recorder = new window.MeetingRecorder();
+    var draftId = 'draft-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    var draftTimer = setInterval(function () {
+      if (!recorder || recorder.state !== 'recording') return;
+      var snap = recorder.snapshot ? recorder.snapshot() : null;
+      if (!snap || !snap.blob || !snap.blob.size) return;
+      if (window.MeetingRecordings && window.MeetingRecordings.saveDraft) {
+        window.MeetingRecordings.saveDraft(draftId, { blob: snap.blob, mime: snap.mime, durationMs: snap.durationMs, code: provider && provider.code, name: 'تسجيل غير مكتمل — ' + new Date().toLocaleTimeString('ar-EG') });
+      }
+    }, 3000);
+    window.__mmDraft = { id: draftId, timer: draftTimer };
     recorder.start({ sources: collectVideoSources(), videoElement: pickVideoElement(), videoTrack: pickVideoTrack(), audioStreams: collectAudioStreams(), audioFallbackStream: (provider && provider.rawStream) || null }).then(function (info) {
       recStatusText = 'جاري التسجيل… (صوت ' + (info.hasAudio ? '✓' : '—') + ' / فيديو ' + (info.hasVideo ? '✓' : '—') + ')';
       recBanner(true, recStatusText);
@@ -578,6 +588,11 @@
     if (!recorder || recorder.state !== 'recording') return;
     var dur = Math.round((Date.now() - recorder._startedAt) / 1000);
     recorder.stop().then(function (out) {
+      if (window.__mmDraft) {
+        clearInterval(window.__mmDraft.timer);
+        if (window.MeetingRecordings && window.MeetingRecordings.removeDraft) window.MeetingRecordings.removeDraft(window.__mmDraft.id);
+        window.__mmDraft = null;
+      }
       stopBoardComposite();
       recBanner(false);
       recStatusText = '';
@@ -647,8 +662,10 @@
     window.MeetingRecordings.list().then(function (rows) {
       if (!rows.length) { list.innerHTML = '<li><small>مفيش تسجيلات محفوظة على الجهاز ده لسه</small></li>'; return; }
       list.innerHTML = rows.map(function (r) {
-        return '<li data-id="' + r.id + '"><b>' + r.name + '</b>' +
-          '<small>' + fmtSize(r.size) + ' · ' + fmtDur(r.durationMs) + ' · ' + new Date(r.at).toLocaleString('ar-EG') + '</small>' +
+        var badge = r.draft ? '<span class="recs__badge" style="background:#FFB020;color:#241000;border-radius:8px;padding:1px 7px;font-size:11px;margin-inline-start:6px">جزئي</span>' : '';
+        var note = r.draft ? '<small style="color:#FFB020">ده جزء من تسجيل اتقطع (تحديث أو إغلاق الصفحة) — المدة المتاحة ' + fmtDur(r.durationMs) + ' بس</small>' : '';
+        return '<li data-id="' + r.id + '"><b>' + r.name + '</b>' + badge +
+          '<small>' + fmtSize(r.size) + ' · ' + fmtDur(r.durationMs) + ' · ' + new Date(r.at).toLocaleString('ar-EG') + '</small>' + note +
           '<div class="recs__acts"><button data-act="play">تشغيل</button>' +
           '<button data-act="dl">تنزيل</button>' +
           '<button data-act="del">حذف</button></div></li>';
@@ -674,13 +691,24 @@
           window.MeetingRecordings.remove(id).then(renderRecs);
           return;
         }
+        if (!row.blob || !row.blob.size) { toast('الملف مش موجود في التخزين — جرّبي تعملي تسجيل جديد', 6000); return; }
         var url = URL.createObjectURL(row.blob);
         if (act === 'dl') {
-          var a = document.createElement('a'); a.href = url; a.download = row.name;
-          document.body.appendChild(a); a.click(); a.remove();
+          var sizeMb = (row.blob.size / 1048576).toFixed(1);
+          var durSec = Math.round((row.durationMs || 0) / 1000);
+          try {
+            var a = document.createElement('a'); a.href = url; a.download = row.name;
+            document.body.appendChild(a); a.click(); a.remove();
+            toast('بدأ تنزيل «' + row.name + '» — ' + sizeMb + ' ميجا · ' + durSec + ' ثانية', 8000);
+            diag({ download: row.name, size: row.blob.size, durationMs: row.durationMs });
+          } catch (e) {
+            toast('التنزيل فشل: ' + (e && e.message ? e.message : e), 8000);
+          }
+          setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
           return;
         }
         var player = $('recsPlayer'), vid = $('recsVideo'), dl = $('recsDownload');
+        if (row.draft) toast('ده جزء من تسجيل غير مكتمل — المدة المتاحة ' + fmtDur(row.durationMs) + ' فقط', 8000);
         if (player && vid) {
           vid.src = url; player.hidden = false;
           if (dl) { dl.href = url; dl.download = row.name; }
@@ -712,9 +740,26 @@
       renderPeople();
     });
     provider.on('peer-left', function (e) { delete names[e.peerId]; removeRemote(e.peerId); renderPeople(); });
-    provider.on('peers-changed', function () { renderPeople(); });
+    provider.on('peers-changed', function () { renderPeople(); if (sharing) setTimeout(broadcastScreenState, 600); });
     provider.on('chat', function (e) { addChat(e); });
     provider.on('annot', onAnnotMsg);
+    provider.on('local-stream', function (e) {
+      if (e && e.kind === 'camera') { sharing = false; showStopShare(false); }
+      if (e && e.kind === 'screen') { sharing = true; showStopShare(true); }
+    });
+    provider.on('screen', function (e) {
+      if (!e) return;
+      var tile = e.id ? tiles.querySelector('[data-peer="' + e.id + '"]') : null;
+      if (!tile) tile = tiles.querySelector('.tile[data-peer]:not([data-peer="local"])');
+      if (!tile) return;
+      if (e.on) {
+        tile.classList.add('is-screen');
+        var nm = tile.querySelector('.tile__name');
+        if (nm) nm.textContent = (e.name || 'مشارك') + ' — شاشته';
+      } else {
+        tile.classList.remove('is-screen');
+      }
+    });
     provider.on('noise-ready', function () { diag({ noise: 'ready' }); });
     provider.on('recording', function (e) {
       if (!e) return;
@@ -764,6 +809,68 @@
   }
 
   /* ---------- controls ---------- */
+  /* ---------- الهوية والجلسة ---------- */
+  function saveIdentity(name) {
+    try {
+      if (name) localStorage.setItem('mm.name', String(name).trim());
+      if (myRole) localStorage.setItem('mm.role', myRole);
+    } catch (e) {}
+  }
+  function rememberRoom(code) {
+    if (!code) return;
+    try { localStorage.setItem('mm.lastRoom', code); localStorage.setItem('mm.lastAt', String(Date.now())); } catch (e) {}
+    try {
+      var u = new URL(location.href);
+      if (u.searchParams.get('room') !== code) {
+        u.searchParams.set('room', code);
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
+  }
+  function lastRoom() {
+    var code = '', at = 0;
+    try { code = localStorage.getItem('mm.lastRoom') || ''; at = parseInt(localStorage.getItem('mm.lastAt') || '0', 10); } catch (e) {}
+    if (!code) return '';
+    if (at && (Date.now() - at) > 12 * 3600 * 1000) return '';
+    return code;
+  }
+
+  /* زر ثابت لإيقاف مشاركة الشاشة — شغال حتى لو السبورة مفتوحة فوق الشاشة */
+  var stopShareBtn = null;
+  function ensureStopShareButton() {
+    if (stopShareBtn) return stopShareBtn;
+    var bar = document.querySelector('.room__bar');
+    if (!bar) return null;
+    stopShareBtn = document.createElement('button');
+    stopShareBtn.type = 'button';
+    stopShareBtn.id = 'btnStopShare';
+    stopShareBtn.className = 'chip';
+    stopShareBtn.textContent = 'إيقاف مشاركة الشاشة';
+    stopShareBtn.hidden = true;
+    stopShareBtn.style.cssText = 'background:#801FE8;color:#fff;border-color:transparent;font-weight:700';
+    stopShareBtn.addEventListener('click', function () {
+      if (!provider || !provider.stopScreenShare) return;
+      provider.stopScreenShare().then(function () {
+        sharing = false;
+        var sb = $('btnShare'); if (sb) sb.classList.remove('is-on');
+        broadcastScreenState();
+        stopShareBtn.hidden = true;
+        toast('مشاركة الشاشة وقفت — إنتي لسه في الاجتماع');
+      }).catch(function () { toast('مش قادر أوقف المشاركة — جرّبي زرار الشاشة'); });
+    });
+    bar.appendChild(stopShareBtn);
+    return stopShareBtn;
+  }
+  function showStopShare(on) {
+    var b = ensureStopShareButton();
+    if (b) b.hidden = !on;
+  }
+
+  function broadcastScreenState() {
+    if (!provider || !provider.broadcast) return;
+    var id = provider.selfId || (provider.peer && provider.peer.id) || '';
+    provider.broadcast('screen', { on: !!sharing, id: id, name: provider.name });
+  }
   function bindControls() {
     bindBoard();
     $('btnCreate').addEventListener('click', function () {
@@ -772,12 +879,18 @@
       var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       for (var i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
       $('joinCode').value = code;
+      saveIdentity(name);
+      rememberRoom(code);
       join(code, name);
     });
 
     $('btnJoin').addEventListener('click', function () {
-      var name = $('joinName').value.trim() || 'ميس منة';
-      join($('joinCode').value.trim(), name);
+      var name = $('joinName').value.trim() || localStorage.getItem('mm.name') || 'ميس منة';
+      var code = $('joinCode').value.trim();
+      if (!code) { toast('اكتبي كود الغرفة الأول'); return; }
+      saveIdentity(name);
+      rememberRoom(code);
+      join(code, name);
     });
 
     $('btnMic').addEventListener('click', function () {
@@ -801,6 +914,10 @@
         provider.startScreenShare().then(function () {
           sharing = true;
           btn.classList.add('is-on');
+          showStopShare(true);
+          broadcastScreenState();
+          setTimeout(broadcastScreenState, 2000);
+          toast('مشاركة الشاشة بدأت — الإيقاف من نفس الزرار');
         }).catch(function (err) {
           if (err && err.name !== 'NotAllowedError') toast(err.message || 'مشاركة الشاشة فشلت');
         });
@@ -808,6 +925,9 @@
         provider.stopScreenShare().then(function () {
           sharing = false;
           btn.classList.remove('is-on');
+          showStopShare(false);
+          broadcastScreenState();
+          toast('مشاركة الشاشة وقفت — إنتي لسه في الاجتماع');
         });
       }
     });
@@ -859,6 +979,11 @@
         var which = tab.dataset.tab;
         $('panelChat').hidden = which !== 'chat';
         $('panelPeople').hidden = which !== 'people';
+        var pr = $('panelRecs'); if (pr) pr.hidden = which !== 'recs';
+        var pd = $('panelDiag'); if (pd) pd.hidden = which !== 'diag';
+        var sideEl = $('side'); if (sideEl && sideEl.classList.contains('is-closed')) sideEl.classList.remove('is-closed');
+        if (which === 'recs' && typeof renderRecs === 'function') renderRecs();
+        if (which === 'diag') diag(snapshot());
       });
     });
 
@@ -915,6 +1040,28 @@
     if (nm) nm.addEventListener('change', function () { localStorage.setItem('mm.name', nm.value.trim()); });
   })();
 
+  (function resumeBanner() {
+    var code = lastRoom();
+    if (!code) return;
+    var actions = document.querySelector('.lobby__actions');
+    if (!actions) return;
+    if (params.get('room')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn--primary';
+    b.id = 'btnResume';
+    b.textContent = 'الرجوع لآخر اجتماع (' + code + ')';
+    actions.insertBefore(b, actions.firstChild);
+    var cr = $('btnCreate');
+    if (cr) { cr.classList.remove('btn--primary'); cr.classList.add('btn--outline'); }
+    b.addEventListener('click', function () {
+      var nm = ($('joinName').value || '').trim() || localStorage.getItem('mm.name') || 'ميس منة';
+      saveIdentity(nm);
+      rememberRoom(code);
+      join(code, nm);
+    });
+  })();
+
   var roomParam = (params.get('room') || '').trim();
   var nameParam = (params.get('name') || '').trim();
   if (nameParam) $('joinName').value = nameParam;
@@ -930,11 +1077,29 @@
       var jb = $('btnJoin');
       if (jb) { jb.textContent = 'دخول الغرفة'; jb.classList.add('is-primary-cta'); }
     } else {
-      join(roomParam, nameParam || 'ميس منة');
+      join(roomParam, nameParam || localStorage.getItem('mm.name') || 'ميس منة');
     }
   } else if (params.get('auto') === '1') {
     join((params.get('code') || 'TESTROOM'), nameParam || 'Tester');
   }
+
+  /* لو الصفحة اتقفلت أو اتعمل reload والتسجيل شغال: نحفظ اللي اتسجل بدل ما يضيع */
+  window.addEventListener('pagehide', function () {
+    if (recorder && recorder.state === 'recording') {
+      try {
+        stopRecording();
+      } catch (e) {}
+    }
+  });
+  /* مفيش حجب للتحديث: بنحفظ مسودة كل ٣ ثواني، فلو الصفحة اتقفلت الجزء المسجل بيتسترجع */
+  window.addEventListener('beforeunload', function () {
+    if (recorder && recorder.state === 'recording' && window.__mmDraft) {
+      var snap = recorder.snapshot ? recorder.snapshot() : null;
+      if (snap && snap.blob && snap.blob.size && window.MeetingRecordings && window.MeetingRecordings.saveDraft) {
+        window.MeetingRecordings.saveDraft(window.__mmDraft.id, { blob: snap.blob, mime: snap.mime, durationMs: snap.durationMs, code: provider && provider.code, name: 'تسجيل غير مكتمل — ' + new Date().toLocaleTimeString('ar-EG') });
+      }
+    }
+  });
 
   window.__meSnapshot = snapshot;
 })();

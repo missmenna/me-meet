@@ -12,8 +12,31 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/css/style.css?v=20261230-3" />
-<link rel="stylesheet" href="assets/css/redesign.css?v=20261230-3" />
+<link rel="stylesheet" href="assets/css/style.css?v=20270101-10" />
+<link rel="stylesheet" href="assets/css/redesign.css?v=20270101-10" />
+<script src="assets/js/auth.js?v=20270101-10"></script>
+<script>
+/* حماية: مفيش لوحة تحكم من غير جلسة */
+(function () {
+  var s = window.MMAuth && MMAuth.current();
+  if (!s) { location.replace('login.html'); return; }
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-i18n="profile.name"], .avatar-btn__name').forEach(function (el) { el.textContent = s.name; });
+    var av = document.querySelector('.profile__avatar, .avatar-btn__img');
+    if (av) av.textContent = (s.name || 'م').trim().charAt(0);
+    var side = document.querySelector('.sidebar');
+    if (side) {
+      var lo = document.createElement('button');
+      lo.type = 'button'; lo.className = 'nav__item'; lo.id = 'btnLogout';
+      lo.innerHTML = '<span>تسجيل خروج</span>';
+      lo.style.cssText = 'width:100%;margin-top:6px;background:transparent;border:0;color:inherit;cursor:pointer;text-align:right';
+      lo.addEventListener('click', function () { MMAuth.logout(); location.replace('login.html'); });
+      var prof = side.querySelector('.profile');
+      if (prof && prof.parentNode) prof.parentNode.insertBefore(lo, prof);
+    }
+  });
+})();
+</script>
 </head>
 <body>
 
@@ -425,6 +448,6 @@
   </div>
 </div>
 
-<script src="assets/js/app.js?v=20261230-3"></script>
+<script src="assets/js/app.js?v=20270101-10"></script>
 </body>
 </html>

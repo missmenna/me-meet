@@ -42,6 +42,31 @@
         });
       });
     },
+    /* مسودة تسجيل جارية: بتتحدث كل ثواني، ولو الصفحة اتقفلت بتفضل موجودة */
+    saveDraft: function (id, rec) {
+      return open().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var row = {
+            id: id, name: rec.name || ('مسودة-' + id + '.webm'),
+            mime: rec.mime || 'video/webm', size: rec.blob ? rec.blob.size : 0,
+            durationMs: rec.durationMs || 0, code: rec.code || '',
+            at: Date.now(), draft: true, blob: rec.blob
+          };
+          var r = tx(db, 'readwrite').put(row);
+          r.onsuccess = function () { resolve(row); };
+          r.onerror = function () { reject(r.error); };
+        });
+      });
+    },
+    removeDraft: function (id) {
+      return open().then(function (db) {
+        return new Promise(function (resolve) {
+          var r = tx(db, 'readwrite').delete(id);
+          r.onsuccess = function () { resolve(true); };
+          r.onerror = function () { resolve(false); };
+        });
+      });
+    },
     list: function () {
       return open().then(function (db) {
         return new Promise(function (resolve, reject) {
@@ -51,7 +76,7 @@
             var c = e.target.result;
             if (c) {
               var v = c.value;
-              out.push({ id: v.id, name: v.name, mime: v.mime, size: v.size, durationMs: v.durationMs, code: v.code, at: v.at });
+              out.push({ id: v.id, name: v.name, mime: v.mime, size: v.size, durationMs: v.durationMs, code: v.code, at: v.at, draft: !!v.draft });
               c.continue();
             } else {
               out.sort(function (a, b) { return b.at - a.at; });

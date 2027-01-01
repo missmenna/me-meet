@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ME MEET — الدخول</title>
+<meta name="theme-color" content="#190638" />
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="assets/css/style.css?v=20270101-10" />
+<style>
+  :root { --mm-midnight:#190638; --mm-royal:#3B0B86; --mm-primary:#7018D8; --mm-btn:#801FE8; --mm-violet:#A64DFF; --mm-lav:#D8B4FE; --mm-bg:#F4ECFF; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100dvh; display:grid; place-items:center; padding:20px;
+    font-family: Cairo, Tajawal, "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #3B0B86 0%, #190638 55%, #12042A 100%); color:#fff; }
+  .card { width:min(420px,100%); background:rgba(255,255,255,.05); border:1px solid rgba(216,180,254,.25);
+    border-radius:22px; padding:26px 22px; backdrop-filter:blur(10px); box-shadow:0 24px 60px rgba(10,2,30,.55); }
+  .brand { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .brand img { width:46px; height:46px; border-radius:12px; }
+  .brand h1 { font-size:20px; margin:0; letter-spacing:.4px; }
+  .brand p { margin:2px 0 0; font-size:12px; color:#D8B4FE; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; background:rgba(255,255,255,.06); padding:5px; border-radius:14px; }
+  .tabs button { flex:1; border:0; padding:10px; border-radius:10px; background:transparent; color:#E9DDFF; font:inherit; cursor:pointer; }
+  .tabs button.is-on { background:var(--mm-btn); color:#fff; font-weight:700; }
+  label { display:block; margin-bottom:12px; font-size:13px; color:#D8B4FE; }
+  input { width:100%; margin-top:6px; padding:13px 14px; border-radius:12px; border:1px solid rgba(216,180,254,.3);
+    background:rgba(10,3,32,.55); color:#fff; font:inherit; font-size:16px; }
+  input:focus { outline:2px solid var(--mm-violet); border-color:transparent; }
+  .go { width:100%; margin-top:6px; padding:14px; border:0; border-radius:14px; font:inherit; font-weight:700; font-size:16px;
+    background:linear-gradient(180deg,#801FE8,#7018D8); color:#fff; cursor:pointer; }
+  .go:disabled { opacity:.6; cursor:default; }
+  .msg { min-height:20px; margin:10px 0 0; font-size:13px; color:#FFB4C8; }
+  .msg.ok { color:#9CFFC6; }
+  .foot { margin-top:14px; font-size:11.5px; line-height:1.7; color:#B9A6D8; }
+  .foot b { color:#D8B4FE; }
+  @media (max-width:420px){ .card{ padding:22px 16px; border-radius:18px; } }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <img src="assets/brand/app-icon-128.png" alt="ME MEET" />
+      <div><h1>ME MEET</h1><p>Connect • Collaborate • Learn</p></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tabLogin" class="is-on" role="tab">تسجيل الدخول</button>
+      <button type="button" id="tabSignup" role="tab">حساب جديد</button>
+    </div>
+
+    <form id="authForm" autocomplete="on">
+      <label id="nameWrap" hidden>الاسم
+        <input id="fName" type="text" autocomplete="name" placeholder="ميس منة" />
+      </label>
+      <label>الإيميل
+        <input id="fEmail" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" dir="ltr" />
+      </label>
+      <label>كلمة السر
+        <input id="fPass" type="password" autocomplete="current-password" placeholder="٨ حروف على الأقل" dir="ltr" />
+      </label>
+      <button class="go" id="goBtn" type="submit">دخول</button>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <p class="foot">الحساب محفوظ على <b>الجهاز ده</b>، وكلمة السر بتتخزن مشفّرة (PBKDF2) مش نص عادي.
+      مفيش سيرفر ومفيش خدمة مدفوعة.</p>
+  </main>
+
+<script src="assets/js/auth.js?v=20270101-10"></script>
+<script>
+(function () {
+  var mode = 'login';
+  var $ = function (id) { return document.getElementById(id); };
+  var msg = $('msg');
+  function setMode(next) {
+    mode = next;
+    $('tabLogin').classList.toggle('is-on', mode === 'login');
+    $('tabSignup').classList.toggle('is-on', mode === 'signup');
+    $('nameWrap').hidden = mode !== 'signup';
+    $('goBtn').textContent = mode === 'signup' ? 'إنشاء الحساب' : 'دخول';
+    $('fPass').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+    msg.textContent = '';
+  }
+  $('tabLogin').addEventListener('click', function () { setMode('login'); });
+  $('tabSignup').addEventListener('click', function () { setMode('signup'); });
+
+  if (!window.MMAuth || !MMAuth.supported) {
+    msg.textContent = 'المتصفح ده مش بيدعم التشفير المطلوب. افتحي المنصة في كروم أو سفاري حديث.';
+  } else if (MMAuth.current()) {
+    location.replace('index.html');
+  }
+
+  $('authForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!window.MMAuth) return;
+    var data = { name: $('fName').value, email: $('fEmail').value, password: $('fPass').value };
+    $('goBtn').disabled = true;
+    msg.className = 'msg';
+    msg.textContent = 'لحظة…';
+    var p = mode === 'signup' ? MMAuth.signup(data) : MMAuth.login(data);
+    p.then(function (s) {
+      if (!s) throw new Error('مش قادر أفتح الجلسة');
+      msg.className = 'msg ok';
+      msg.textContent = 'أهلاً ' + s.name + ' — بندخّلك…';
+      var next = new URLSearchParams(location.search).get('next');
+      location.replace(next && /^[\w.\-]+\.html$/.test(next) ? next : 'index.html');
+    }).catch(function (err) {
+      msg.className = 'msg';
+      msg.textContent = (err && err.message) || 'حصلت مشكلة';
+      $('goBtn').disabled = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

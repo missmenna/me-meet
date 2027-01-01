@@ -105,8 +105,8 @@
 .tile video { width: 100%; height: 100%; object-fit: cover; display: none; grid-area: 1/1; }
 .tile.has-video video { display: block; }
 .tile.has-video .tile__avatar { display: none; }
-.tile.is-screen { grid-column: 1 / -1; aspect-ratio: 16 / 8.2; }
-.tile.is-screen video { object-fit: contain; background: #000; }
+.tile.is-screen { grid-column: 1 / -1; aspect-ratio: 16 / 8.2; max-height: calc(100dvh - 210px); }
+.tile.is-screen video { object-fit: contain; background: #000; max-height: calc(100dvh - 210px); }
 .tile__avatar {
   grid-area: 1/1;
   width: 64px; height: 64px; border-radius: 50%;
